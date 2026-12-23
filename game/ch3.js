@@ -5,7 +5,7 @@
   const cu = (g, id, x) => Object.assign({}, g, { id }, x); // người của ba năm trước: còn sống, có bóng
 
   const DUC0 = cu(TAI, 'duc_cu', { look: 'Áo khoác đỏ sẫm, còn mới', from: 'Trạm cân', to: 'Bãi xe tải', human: { name: 'Đức. Tài xế xe tải, bữa nay đi nhờ hai bánh.', dest: 'Bãi xe tải. Tôi chạy chuyến gạch khuya nay.', late: 'Ăn sinh nhật con trai xong mới đi làm.' } });
-  const KHOA0 = cu(KHOA, 'khoa_cu', { look: 'Áo vàng, đeo ba lô học sinh', from: 'Trường nghề', to: 'Trọ Dốc Đá', human: { name: 'Khoa. Em mới lên thành phố hôm nay.', dest: 'Trọ Dốc Đá. Em chưa tới đó lần nào.', late: 'Xe đò trễ sáu tiếng lận anh.' } });
+  const KHOA0 = cu(KHOA, 'khoa_cu', { look: 'Áo vàng còn mới, quần sẫm', from: 'Trường nghề', to: 'Trọ Dốc Đá', human: { name: 'Khoa. Em mới lên thành phố hôm nay.', dest: 'Trọ Dốc Đá. Em chưa tới đó lần nào.', late: 'Xe đò trễ sáu tiếng lận anh.' } });
   const TU0 = cu(TU, 'tu_cu', { look: 'Áo thun xanh lá, tóc còn dài', human: { name: 'Tư. Quán mới mở được một tháng.', dest: 'Chợ đầu mối. Có người dặn mua thêm trà.', late: 'Chờ một người ghé mà người ta không ghé.' } });
   const DIEN = { id: 'thodien', model: 'long', name: 'Anh Vinh', look: 'Áo xanh rêu, quần sẫm', from: 'Trạm biến áp', to: 'Khu tập thể Điện', shirt: '#4a5a3c', bottom: '#262a2e',
     human: { name: 'Vinh, thợ điện. Tôi lo đèn đường đoạn này.', dest: 'Khu tập thể Điện, cổng sau.', late: 'Đèn cây số mười ba lại tắt. Thay bóng hoài không sáng.' } };

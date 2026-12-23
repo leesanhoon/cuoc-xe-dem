@@ -13,7 +13,8 @@
   const fresh = () => ({ v: 1, night: 0, max: 0, money: 0, star: 5, flags: {}, up: {}, met: [], clues: [], snap: null });
   function load(store) { try { const s = JSON.parse(store.getItem(KEY)); return s && s.v === 1 ? Object.assign(fresh(), s) : null; } catch (e) { return null; } }
   const save = (store, G) => store.setItem(KEY, JSON.stringify(G));
-  const rules = (n) => T.RULES.concat(...NIGHTS.slice(0, n + 1).map((x) => x.rules || []));
+  // drop: những điều bị gạch bỏ kể từ đêm đó (nội quy giả của chương 4)
+  const rules = (n) => { const a = NIGHTS.slice(0, n + 1), out = [].concat(...a.map((x) => x.drop || [])); return T.RULES.concat(...a.map((x) => x.rules || [])).filter((r) => !out.includes(r)); };
   // Bắt đầu một đêm: chụp lại trạng thái để thua thì chạy lại đúng đêm đó
   function start(G) {
     G.snap = JSON.parse(JSON.stringify({ money: G.money, star: G.star, flags: G.flags, met: G.met, clues: G.clues }));

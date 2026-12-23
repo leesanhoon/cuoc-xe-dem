@@ -12,6 +12,7 @@
     CALL_T: 5, CALL_GRACE: 0.7,               // luật "đừng quay đầu"
     MONEY_T: 9,
     CHOICE_T: 12,
+    TAIL_T: 13, TAIL_SWAP: 4.2, TAIL_GRACE: 1.6, TAIL_LIMIT: 1.4, TAIL_X: [0, 2.6], TAIL_W: 1.1,
     OB_GAP: [34, 58],
   };
   if (typeof module !== 'undefined') module.exports = root.CFG;

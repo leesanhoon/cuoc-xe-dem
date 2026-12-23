@@ -28,7 +28,7 @@
   // Cuốc viết sẵn: { g, ghost, looks, ans, rule, fare, len?, talk: [chuỗi | {who?, text, set?} | {ask, opts: [{text, reply, set?}]}], must? }
   function newState(seed, opt) {
     opt = opt || {};
-    const S = { seed: seed >>> 0, r: rngOf((seed ^ 0x9e3779b9) >>> 0), jobs: opt.jobs || makeNight(seed), story: !!opt.jobs, flags: Object.assign({}, opt.flags), up: opt.up || {}, choice: null, done: [], ji: 0, phase: 'offer', t: 0, pt: 0,
+    const S = { seed: seed >>> 0, r: rngOf((seed ^ 0x9e3779b9) >>> 0), jobs: opt.jobs || makeNight(seed), story: !!opt.jobs, flags: Object.assign({}, opt.flags), up: opt.up || {}, env: opt.env || 'clear', choice: null, done: [], ji: 0, phase: 'offer', t: 0, pt: 0,
       s: 0, x: 1.5, v: 0, legStart: 0, target: 0, gateS: null, obs: [], obNext: 0, hitT: 0, mirror: false,
       via: C.VIA, star: C.STAR0, money: 0, asked: [], heard: [], rule: null, plan: [], talkI: 0, log: [], events: [], ending: null };
     for (const k of ['via', 'star', 'money']) if (opt[k] != null) S[k] = opt[k];
@@ -59,7 +59,7 @@
   function drive(S, i) {
     const dt = C.DT;
     if (i.gas) S.v += C.ACC * dt * (1 - S.v / (C.VMAX * 1.25)); else S.v -= C.DRAG * dt;
-    if (i.brake) S.v -= C.BRAKE * (1 + 0.25 * (S.up.phanh || 0)) * dt;
+    if (i.brake) S.v -= C.BRAKE * (S.env === 'rain' ? 0.75 : 1) * (1 + 0.25 * (S.up.phanh || 0)) * dt;
     S.v = Math.max(0, Math.min(C.VMAX, S.v));
     S.steer = (i.right ? 1 : 0) - (i.left ? 1 : 0);
     S.x += S.steer * C.STEER * dt * Math.min(1, S.v / 4);
@@ -86,6 +86,7 @@
       if (j.rule.includes('call')) S.plan.push({ k: 'call', at: S.s + len * 0.2 });
       if (j.rule.includes('keep')) S.plan.push({ k: 'keep', at: S.s + len * 0.42 });
     }
+    if (j.event) S.plan.push({ k: j.event, at: S.s + len * 0.5 }); // sự kiện trên đường, khách người cũng gặp: 'tail'
     if (j.talk) j.talk.forEach((line, n) => S.plan.push({ k: 'line', line, at: S.s + len * (0.05 + 0.87 * n / j.talk.length) }));
     else S.plan.push({ k: 'talk', at: S.s + len * 0.1 }, { k: 'talk', at: S.s + len * 0.82 });
     S.plan.sort((a, b) => a.at - b.at);
@@ -95,7 +96,7 @@
     const j = job(S);
     if (S.choice) { // trả lời khách: bấm 1-3; im lặng quá lâu thì khách tự nói tiếp
       S.choice.t += C.DT; const o = i.ask != null ? S.choice.opts[i.ask] : null;
-      if (o) { if (o.set) Object.assign(S.flags, o.set); ev(S, 'reply', { said: o.text, text: o.reply }); S.choice = null; }
+      if (o) { if (o.set) Object.assign(S.flags, o.set); ev(S, 'reply', { said: o.text, text: o.reply }); S.choice = null; if (o.bad) { ev(S, 'scare', { k: o.bad }); loseVia(S, o.bad); if (S.ending) return; } }
       else if (S.choice.t > C.CHOICE_T) { ev(S, 'reply', { said: '', text: S.choice.quiet || '' }); S.choice = null; }
     }
     while (S.plan.length && S.s >= S.plan[0].at && !S.rule && !S.choice) {
@@ -108,13 +109,20 @@
       }
       if (p.k === 'talk') { ev(S, 'talk', { text: j.g.talk[S.talkI++ % j.g.talk.length] }); continue; }
       S.rule = { k: p.k, t: 0, bad: 0, text: p.k === 'call' ? T.CALLS[Math.floor(S.r() * T.CALLS.length)] : '' };
-      ev(S, 'rule', { k: p.k, text: S.rule.text });
+      // xe không đèn bám sau: nó lách bên nào thì phải chắn bên đó. Dọn chướng ngại để không ép người chơi vào thế chết.
+      if (p.k === 'tail') { S.rule.side = S.r() < 0.5 ? 0 : 1; S.rule.st = 0; S.obs = S.obs.filter((o) => o.s < S.s); S.obNext = S.s + C.VMAX * C.TAIL_T + 40; }
+      ev(S, 'rule', { k: p.k, text: S.rule.text, side: S.rule.side });
     }
     const R = S.rule; if (!R) return;
     R.t += C.DT;
     if (R.k === 'call') {
       if (i.mirror && R.t > C.CALL_GRACE) { S.rule = null; ev(S, 'scare', { k: 'call' }); loseVia(S, 'call'); }
       else if (R.t > C.CALL_T) { S.rule = null; ev(S, 'ruleok', { k: 'call' }); }
+    } else if (R.k === 'tail') {
+      R.st += C.DT;
+      if (R.t > C.TAIL_T) { S.rule = null; ev(S, 'ruleok', { k: 'tail' }); return; }
+      if (R.st > C.TAIL_SWAP) { R.st = 0; R.side = 1 - R.side; ev(S, 'tailswap', { side: R.side }); }
+      if (R.st > C.TAIL_GRACE) { const open = Math.abs(S.x - C.TAIL_X[R.side]) > C.TAIL_W; R.bad = open ? R.bad + C.DT : Math.max(0, R.bad - C.DT * 0.5); if (R.bad > C.TAIL_LIMIT) { S.rule = null; ev(S, 'scare', { k: 'tail' }); loseVia(S, 'tail'); } }
     } else if (R.k === 'keep') {
       if (S.s >= S.gateS) { S.rule = null; ev(S, 'ruleok', { k: 'keep' }); return; }
       if (R.t > C.KEEP_GRACE) { R.bad = S.v < C.KEEP_V ? R.bad + C.DT : Math.max(0, R.bad - C.DT * 0.5); if (R.bad > C.KEEP_LIMIT) { S.rule = null; ev(S, 'scare', { k: 'keep' }); loseVia(S, 'keep'); } }

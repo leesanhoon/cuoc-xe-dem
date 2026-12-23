@@ -60,3 +60,4 @@ h3 { font-size: 19px; margin: 18px 0 8px; } #pText p { font-size: 19px; line-hei
 .panel.low { top: auto; bottom: 48px; transform: none; width: 440px; } .panel.low .ask { margin-top: 0; }
 #dShop { margin-bottom: 24px; } #dShop div { display: grid; grid-template-columns: 170px 1fr 150px; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } #dShop span { color: var(--dim); font-size: 16px; } #dShop button { padding: 9px 10px; font-size: 16px; }
 #kClues, #kRules { margin: 0 0 20px; padding-left: 24px; } #kClues li, #kRules li { padding: 4px 0; max-width: 60ch; }
+.note a { color: inherit; }

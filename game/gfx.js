@@ -259,12 +259,29 @@
     const rdT = roadTex(); rdT.repeat.set(1, 20); const road = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 320), new THREE.MeshStandardMaterial({ map: rdT, roughness: 0.72 })); road.rotation.x = -Math.PI / 2; road.receiveShadow = true; G.road = road; scene.add(road);
     for (let i = 0; i < 12; i++) { const m = new THREE.Sprite(M.mist); m.scale.set(16 + hash(i, 1) * 14, 4 + hash(i, 2) * 3, 1); m.userData = { x: (hash(i, 3) - 0.5) * 30, z: i * 14, y: 0.6 + hash(i, 4) * 1.6 }; mist.push(m); scene.add(m); }
     { const g = new THREE.BufferGeometry(), a = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { a[i * 3] = (hash(i, 1) - 0.5) * 0.5; a[i * 3 + 1] = hash(i, 2); a[i * 3 + 2] = (hash(i, 3) - 0.5) * 0.35; } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); drops = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b9d2e6', size: 0.035 })); drops.visible = false; drops.frustumCulled = false; scene.add(drops); }
-    const L = new THREE.GLTFLoader(), names = ['jacket', 'casual', 'dress', 'long', 'tee', 'suit', 'car-sedan', 'car-taxi', 'car-van', 'car-truck', 'car-suv']; let done = 0;
-    await Promise.all(names.map(async (n) => { const q = await L.loadAsync('models/' + n + '.glb'); models[n] = q; if (!n.startsWith('car')) { q.scene.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(q.scene), h = bx.max.y - bx.min.y; q.k = q.scene.scale.x * (n === 'dress' || n === 'jacket' || n === 'casual' ? 1.6 : 1.7) / h; } onProgress && onProgress(++done / names.length); }));
+    const L = new THREE.GLTFLoader(), names = ['jacket', 'casual', 'dress', 'long', 'tee', 'suit', 'car-sedan', 'car-taxi', 'car-van', 'car-truck', 'car-suv', 'scooter']; let done = 0;
+    await Promise.all(names.map(async (n) => { const q = await L.loadAsync('models/' + n + '.glb'); models[n] = q; if (!n.startsWith('car') && n !== 'scooter') { q.scene.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(q.scene), h = bx.max.y - bx.min.y; q.k = q.scene.scale.x * (n === 'dress' || n === 'jacket' || n === 'casual' ? 1.6 : 1.7) / h; } onProgress && onProgress(++done / names.length); }));
     T.town = [0, 1, 2, 3].map((v) => template('town', v)); T.field = [0, 1, 2].map((v) => template('field', v)); T.bamboo = [0, 1].map((v) => template('bamboo', v)); T.dog = buildDog(); T.hole = buildHole();
     cock = buildCockpit(); scene.add(cock); gate = buildGate(); gate.visible = false; door = buildDoor(); door.visible = false; scene.add(gate, door);
     addEventListener('resize', G.resize); G.resize();
   };
+  // thời tiết + xe không đèn bám sau
+  let rain, stalker, stX = 0, envNow = '';
+  function setEnv(e) {
+    envNow = e; const f = { clear: ['#0b1118', 0.0165, 0.075, 0.72], fog: ['#1b2329', 0.036, 0.2, 0.72], rain: ['#0c131a', 0.022, 0.1, 0.34] }[e] || ['#0b1118', 0.0165, 0.075, 0.72];
+    scene.fog.color.set(f[0]); scene.fog.density = f[1]; scene.background.set(f[0]); M.mist.opacity = f[2]; G.road.material.roughness = f[3]; sky.visible = e === 'clear' || !e;
+    if (!rain) { const n = 900, a = new Float32Array(n * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#9fb6c8', transparent: true, opacity: 0.32, depthWrite: false })); rain.frustumCulled = false; scene.add(rain); }
+    rain.visible = e === 'rain';
+  }
+  function updateRain(sp) { const p = rain.geometry.attributes.position, a = p.array, n = a.length / 6; for (let i = 0; i < n; i++) { const y = 7 - ((hash(i, 1) * 7 + clock * (11 + hash(i, 4) * 3)) % 7), x = (hash(i, 2) - 0.5) * 16, z = 3 - hash(i, 3) * 22, k = i * 6; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = x + 0.02; a[k + 4] = y + 0.34; a[k + 5] = z - 0.05 - sp * 0.22; } p.needsUpdate = true; rain.position.set(cam.position.x, 0, cam.position.z); }
+  function updateStalker(S, dt) {
+    const on = S.rule && S.rule.k === 'tail'; if (on && !stalker) { // xe máy đen, tắt đèn, không người lái
+      const g = models.scooter.scene.clone(true), dark = new THREE.MeshStandardMaterial({ color: '#5b646d', roughness: 0.4, metalness: 0.2, emissive: '#1a2026' }); g.traverse((m) => { if (m.isMesh) m.material = dark; });
+      const z = new THREE.Box3().setFromObject(g).getSize(new V3()); if (z.x > z.z) g.rotation.y = Math.PI / 2; g.scale.multiplyScalar(1.9 / Math.max(z.x, z.z)); g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new V3()); g.position.x -= c.x; g.position.z -= c.z; g.position.y -= b.min.y; stalker = new THREE.Group(); stalker.add(g); scene.add(stalker); }
+    if (!stalker) return; if (on && !stalker.visible) stX = 1.5; stalker.visible = !!on; if (!on) return;
+    stX += (window.CFG.TAIL_X[S.rule.side] - stX) * (1 - Math.exp(-2.5 * dt)); stalker.position.set(stX, 0, -S.s + 4.3 - Math.min(1, S.rule.bad) * 1.1);
+  }
   G.resize = function () { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   G.look = (x, y) => { look.tx = x; look.ty = y; };
   G.hit = () => { shake = 1; };
@@ -278,7 +295,7 @@
   // o: {S, dt, menu}
   G.render = function (S, dt) {
     clock += dt; const ph = S.phase, j = window.SIM.job(S), s = S.s, ex = (r) => 1 - Math.exp(-r * dt);
-    updateWorld(s); updateObs(S);
+    if ((S.env || 'clear') !== envNow) setEnv(S.env || 'clear'); updateWorld(s); updateObs(S); updateStalker(S, dt);
     G.road.position.z = -s - 120; G.road.material.map.offset.y = ((s % 16) / 16);
     // khách
     const want = ph === 'pickup' || ph === 'inspect' || ph === 'ride' || ph === 'money' ? j : null;
@@ -309,6 +326,7 @@
       else { const f = new V3(0, 0, -1).applyEuler(cam.rotation), d = 2.4 - a * 1.72; g.position.set(cam.position.x + f.x * d, cam.position.y + f.y * d - hd, cam.position.z + f.z * d); g.rotation.set(0, cam.rotation.y, Math.sin(clock * 40) * 0.05); }
       if (t > 1.15) { scene.remove(g); scareG = null; scare = null; }
     }
+    if (rain.visible) updateRain(S.v / C.VMAX);
     head.position.set(S.x, 1.0, -s - 1.1); head.target.position.set(S.x * 0.8 + ik * (3.1 - S.x * 0.8), 0.1 + ik * 1.1, -s - 17 + ik * 13); head.intensity = 420 - ik * 375;
     const nearPick = (ph === 'pickup' || ph === 'inspect') ? 1 : 0; inspLight.intensity = nearPick * 130; inspLight.position.set(0.6, 5.6, -S.target - 3.4); inspLight.target.position.set(2.9, 0, -S.target + 0.7); inspLight.castShadow = true;
     dash.position.set(S.x, 1.3, -s - 0.35); dash.intensity = scare ? 2.4 : 0.35 + mk * 0.5; tail.position.set(S.x, 0.9, -s + 1.9);

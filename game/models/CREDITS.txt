@@ -1,3 +1,5 @@
 jacket, casual, dress, long, tee, suit (.glb): Quaternius, CC0 1.0, https://poly.pizza/m/AQsd9ngvKU jpKRgGDxhk zMyPlQXBzq DLptRuewTn fjHyMd5Wxw mQnGoME1ez
 car-*.glb: Kenney Car Kit, CC0 1.0, https://kenney.nl
 Mọi thứ khác (nhà, cây, đường, xe máy, chó, cổng chùa) vẽ bằng code.
+
+- scooter.glb ("low poly scooter"): Thomas Saint Pierre (s1pierro). CC BY 3.0. https://poly.pizza/m/awXCP7LUcz6 (đổi màu đen)

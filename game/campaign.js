@@ -17,7 +17,7 @@
   // Bắt đầu một đêm: chụp lại trạng thái để thua thì chạy lại đúng đêm đó
   function start(G) {
     G.snap = JSON.parse(JSON.stringify({ money: G.money, star: G.star, flags: G.flags, met: G.met, clues: G.clues }));
-    return { jobs: NIGHTS[G.night].jobs(G.flags), via: 3 + (G.up.via || 0), star: Math.max(4, G.star), money: G.money, flags: G.flags, up: G.up };
+    return { env: NIGHTS[G.night].env, jobs: NIGHTS[G.night].jobs(G.flags), via: 3 + (G.up.via || 0), star: Math.max(4, G.star), money: G.money, flags: G.flags, up: G.up };
   }
   function retry(G) { if (G.snap) Object.assign(G, JSON.parse(JSON.stringify(G.snap))); }
   function finish(G, S) {

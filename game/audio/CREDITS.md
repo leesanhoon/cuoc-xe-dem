@@ -29,3 +29,4 @@ Processing: Freesound HQ preview (mp3) → leading silence trimmed (one-shots), 
 | sfx_app.ogg | freesound 415762 | TheBuilder15 | CC0 1.0 | https://freesound.org/people/TheBuilder15/sounds/415762/ | cắt, chuẩn âm lượng |
 | sfx_cry.ogg | freesound 172738 | AlucardsBride | CC0 1.0 | https://freesound.org/people/AlucardsBride/sounds/172738/ | cắt, chuẩn âm lượng |
 | sfx_giggle.ogg | freesound 367493 | FunWithSound | CC0 1.0 | https://freesound.org/people/FunWithSound/sounds/367493/ | cắt, chuẩn âm lượng |
+| amb_rain_roof.ogg | 52.5s | Rain on roofs | xkeril | CC0 1.0 | https://freesound.org/people/xkeril/sounds/669487/ | end crossfaded into start for seamless loop |

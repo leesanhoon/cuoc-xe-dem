@@ -41,7 +41,7 @@
     for (const e of S.events) switch (e.type) {
       case 'answer': queue = []; subT = 0; sub(j.g.name, e.a, 5); break;
       case 'talk': sub(e.who || j.g.name, e.text); break;
-      case 'choice': queue = []; subT = 0; sub(j.g.name, e.text, 6); $('cAsk').textContent = e.text; $('cs').replaceChildren(...e.opts.map((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>${o}`; b.onclick = () => { press.ask = i; b.blur(); }; return b; })); show('choice', true); break;
+      case 'choice': queue = []; subT = 0; sub(e.hold ? '' : j.g.name, e.text, 6); $('cAsk').textContent = e.text; $('cs').replaceChildren(...e.opts.map((o, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>${o}`; b.onclick = () => { press.ask = i; b.blur(); }; return b; })); show('choice', true); break;
       case 'reply': show('choice', false); queue = []; subT = 0; if (e.text) sub(j.g.name, e.text); break;
       case 'refuse': toast(e.text); break;
       case 'take': if (j.ghost) sub('', T.GHOST_RIDE[0]); break;
@@ -49,12 +49,12 @@
       case 'tailswap': queue = []; subT = 0; sub('', TAIL[e.side], 4); break;
       case 'ruleok': queue = []; subT = 0; $('red').style.opacity = 0; if (e.k === 'call') sub('', 'Tiếng gọi tắt dần.'); if (e.k === 'loop') sub('', 'Bạn đếm tới ba. Con đường phía trước đổi khác.'); if (e.k === 'tail') sub('', 'Nó tụt lại, rẽ vào chỗ không có đường.'); if (e.k === 'keep') sub('', 'Qua cổng chùa. Yên xe nhẹ hẳn.'); if (e.k === 'money') toast('Bạn chạy thẳng. Trong gương, xấp tiền bay lả tả rồi tan thành tro.'); break;
       case 'scare': queue = []; subT = 0; $('red').style.opacity = 1; GFX.scare(e.k); setTimeout(() => { $('red').style.opacity = 0; }, 1400); break;
-      case 'via': toast({ fake: 'Bạn đã làm theo điều giả. Mất một vía.', year: 'Bạn đã nói chuyện chưa xảy ra. Mất một vía.', loop: 'Bạn cứ chạy, và đường cứ dài ra. Mất một vía.', dest: 'Bạn đã đổi đường theo lời nó. Mất một vía.', name: 'Bạn đã gọi tên người khuất. Mất một vía.', tail: 'Nó vượt qua sát bên. Yên xe trống không. Mất một vía.', call: 'Bạn đã nhìn lại. Mất một vía.', keep: 'Bạn đã giảm ga. Mất một vía.', money: 'Tiền ướt lạnh, tan thành tro trong tay. Mất một vía.' }[e.why]); break;
+      case 'via': toast({ wrong: 'Bạn đã gọi sai. Mất một vía.', fake: 'Bạn đã làm theo điều giả. Mất một vía.', year: 'Bạn đã nói chuyện chưa xảy ra. Mất một vía.', loop: 'Bạn cứ chạy, và đường cứ dài ra. Mất một vía.', dest: 'Bạn đã đổi đường theo lời nó. Mất một vía.', name: 'Bạn đã gọi tên người khuất. Mất một vía.', tail: 'Nó vượt qua sát bên. Yên xe trống không. Mất một vía.', call: 'Bạn đã nhìn lại. Mất một vía.', keep: 'Bạn đã giảm ga. Mất một vía.', money: 'Tiền ướt lạnh, tan thành tro trong tay. Mất một vía.' }[e.why]); break;
       case 'spotted': toast(`Thoát rồi. Vị khách đó ${clues(S.jobs[S.ji - 1] || j)}.`); break;
       case 'leave': if (!e.ghost) toast('Khách la với theo. Đó là người thật, bạn bị trừ 0,8 sao.'); break;
       case 'missed': toast('Chạy lố rồi, bạn phải vòng lại. Trừ 0,4 sao.'); break;
       case 'hit': GFX.hit(); toast(HIT[e.kind] + ' Trừ 0,2 sao.'); break;
-      case 'paid': toast(e.fare ? `Khách trả ${e.fare} nghìn đồng, cảm ơn rồi vào nhà.` : 'Bạn quay lại nhìn. Yên sau trống không, chỉ còn vệt nước.'); break;
+      case 'paid': toast(e.ve ? 'Một cuốc tồn đọng đã hoàn thành.' : e.ve === false ? 'Cuốc này vẫn chưa hoàn thành.' : e.fare ? `Khách trả ${e.fare} nghìn đồng, cảm ơn rồi vào nhà.` : 'Bạn quay lại nhìn. Yên sau trống không, chỉ còn vệt nước.'); break;
       case 'phase': enter(e.p); break;
     }
   }
@@ -91,15 +91,20 @@
   function page(title, paras, next) { $('pTitle').textContent = title; $('pText').replaceChildren(...paras.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; })); pageNext = next; show('page', true); }
   $('bPage').onclick = () => { $('bPage').blur(); show('page', false); const f = pageNext; pageNext = null; if (f) f(); };
   function day() {
-    if (G.night >= CAMP.NIGHTS.length) { page('Còn tiếp', ['Bạn đã chạy hết những đêm đang có. Tiến trình được giữ lại cho chương sau.'], home); return; }
+    if (G.night >= CAMP.NIGHTS.length) { const e = CAMP.ending(G); page(e.title, e.text, home); return; }
     const N = CAMP.NIGHTS[G.night]; $('dTitle').textContent = N.title; $('dStat').textContent = `${G.money} nghìn đồng, ${num(G.star)} sao`; $('bNight').textContent = 'Vào ca';
     $('dShop').replaceChildren(...CAMP.SHOP.map((it) => { const n = G.up[it.id] || 0, d = document.createElement('div'), b = document.createElement('button'); d.innerHTML = `<b>${it.name}</b><span>${it.desc}</span>`; b.textContent = n >= it.cost.length ? 'Đã có' : `Mua ${it.cost[n]} nghìn`; b.disabled = n >= it.cost.length || G.money < it.cost[n]; b.onclick = () => { if (CAMP.buy(G, it.id)) { CAMP.save(localStorage, G); day(); } }; d.append(b); return d; })); show('day', true);
   }
   function night() { show('day', false); const N = CAMP.NIGHTS[G.night], go = () => { const o = CAMP.start(G); CAMP.save(localStorage, G); setRules(); begin(G.night * 97 + 11, o); }; page(N.title, N.intro.concat((N.rules || []).map((r) => 'Nội quy mới: ' + r)), go); }
   function home() { started = false; camp = false; for (const id of ['day', 'page', 'end', 'hud']) show(id, false); S = SIM.newState(1); GFX.reset(); titleBtns(); show('title', true); }
-  function titleBtns() { $('bPlay').textContent = G ? `Chơi tiếp đêm ${Math.min(G.night + 1, CAMP.NIGHTS.length)}` : 'Bắt đầu'; show('bNew', !!G); }
-  $('bNight').onclick = () => { $('bNight').blur(); night(); }; $('bHome').onclick = home; $('bBookX').onclick = () => { show('book', false); show('day', true); };
-  $('bBook').onclick = () => { $('kClues').innerHTML = li(G.clues.length ? G.clues : ['Chưa có gì.']); $('kRules').innerHTML = li(CAMP.rules(G.night)); show('day', false); show('book', true); };
+  function titleBtns() { $('bPlay').textContent = !G ? 'Bắt đầu' : G.night >= CAMP.NIGHTS.length ? 'Xem lại kết thúc' : `Chơi tiếp đêm ${G.night + 1}`; show('bNew', !!G); show('bNights', !!G && Object.keys(G.hist).length > 0); }
+  $('bNight').onclick = () => { $('bNight').blur(); night(); }; $('bHome').onclick = home; $('bBookX').onclick = () => { show('book', false); if (G.night >= CAMP.NIGHTS.length) home(); else day(); };
+  $('bNights').onclick = () => { if (!ready) return; camp = true; show('title', false); $('bBook').click(); $('kNights').scrollIntoView(); };
+  function nights() { // chạy lại từ một đêm đã qua, để đổi lựa chọn
+    const ns = Object.keys(G.hist).map(Number).filter((n) => n < G.night).sort((a, b) => a - b); show('kBack', ns.length > 0);
+    $('kNights').replaceChildren(...ns.map((n) => { const b = document.createElement('button'); b.textContent = `Đêm ${n + 1}`; b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa'; return; } CAMP.rewind(G, n); CAMP.save(localStorage, G); show('book', false); day(); }; return b; }));
+  }
+  $('bBook').onclick = () => { nights(); $('kClues').innerHTML = li(G.clues.length ? G.clues : ['Chưa có gì.']); $('kRules').innerHTML = li(CAMP.rules(G.night)); show('day', false); show('book', true); };
   function campEnd() {
     show('hud', false); started = false; const N = CAMP.NIGHTS[G.night];
     if (S.ending !== 'done') { CAMP.retry(G); CAMP.save(localStorage, G); const e = END[S.ending]; page(e[0], [e[1], 'Bạn sẽ chạy lại đêm này từ đầu.'], day); return; }

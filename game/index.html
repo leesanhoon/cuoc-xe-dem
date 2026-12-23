@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuốc Xe Đêm</title>
-<meta name="description" content="Game kinh dị 3D trên web: chạy xe ôm ca khuya, soi dấu hiệu để biết khách nào là người, khách nào không. Chơi trên máy tính, sáu cuốc một đêm.">
+<meta name="description" content="Game kinh dị 3D trên web: chạy xe ôm ca khuya, soi dấu hiệu để biết khách nào là người, khách nào không. Cốt truyện 30 đêm, 5 kết thúc, chơi trên máy tính.">
 <meta property="og:title" content="Cuốc Xe Đêm">
-<meta property="og:description" content="Sáu cuốc xe từ 23 giờ đến 3 giờ sáng. Có khách không phải người. Chở hay bỏ chạy?">
+<meta property="og:description" content="Ba mươi đêm chạy xe ôm. Có khách không phải người. Chở hay bỏ chạy?">
 <meta property="og:image" content="https://cuocxedem.tanninh.id.vn/og.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1118'/><circle cx='16' cy='16' r='8' fill='%23f0b64a'/></svg>">
 <script>if(location.protocol==='http:'&&location.hostname==='cuocxedem.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
@@ -53,7 +53,7 @@
   <div class="tcard">
     <h1>Cuốc Xe Đêm</h1>
     <p class="lede">Bạn chạy xe ôm ca khuya, trên chiếc xe của một người đã mất tích. Có vài vị khách không phải người. Soi cho kỹ rồi hãy cho lên xe.</p>
-    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bNew" hidden>Chơi lại từ đầu</button><button id="bOne">Chạy một đêm lẻ</button><button id="bHow">Hướng dẫn</button></div>
+    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bNights" hidden>Chọn đêm</button><button id="bNew" hidden>Chơi lại từ đầu</button><button id="bOne">Chạy một đêm lẻ</button><button id="bHow">Hướng dẫn</button></div>
     <p class="note">Chơi trên máy tính, nên đeo tai nghe và tắt đèn. Game tự lưu sau mỗi đêm. Có vài cảnh giật mình.</p>
   <p class="note credit">Xe máy: "low poly scooter" của Thomas Saint Pierre (s1pierro), <a href="https://poly.pizza/m/awXCP7LUcz6" target="_blank" rel="noopener">CC BY 3.0</a>, đã đổi màu. Mô hình và âm thanh khác: CC0.</p>
   </div>
@@ -103,7 +103,7 @@
 </section>
 
 <section id="book" class="screen mid" hidden>
-  <div class="pcard wide"><h2>Sổ tay</h2><h3>Manh mối</h3><ul id="kClues"></ul><h3>Nội quy</h3><ol id="kRules"></ol><div class="btns"><button id="bBookX" class="primary">Đóng</button></div></div>
+  <div class="pcard wide"><h2>Sổ tay</h2><h3>Manh mối</h3><ul id="kClues"></ul><h3>Nội quy</h3><ol id="kRules"></ol><div id="kBack"><h3>Chạy lại đêm đã qua</h3><p class="note">Tiến trình của những đêm sau đó sẽ bị xoá.</p><div id="kNights"></div></div><div class="btns"><button id="bBookX" class="primary">Đóng</button></div></div>
 </section>
 
 <section id="choice" class="panel low" hidden><p class="ask" id="cAsk"></p><div id="cs"></div></section>
@@ -129,6 +129,7 @@
 <script src="ch2.js?v=__V__"></script>
 <script src="ch3.js?v=__V__"></script>
 <script src="ch4.js?v=__V__"></script>
+<script src="ch5.js?v=__V__"></script>
 <script src="audio.js?v=__V__"></script>
 <script src="gfx.js?v=__V__"></script>
 <script src="main.js?v=__V__"></script>

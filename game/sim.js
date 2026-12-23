@@ -44,7 +44,7 @@
   function nextJob(S, how) {
     if (S.ending) return; S.choice = null; S.done.push({ id: job(S).g.id, ghost: job(S).ghost, how: how || 'rode' }); ev(S, 'jobdone', { ji: S.ji, how: how || 'rode' });
     if (S.ji + 1 >= S.jobs.length) { finish(S, 'done'); return; }
-    S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; setPhase(S, 'offer'); }
+    S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; S.goi = 0; setPhase(S, 'offer'); }
 
   function spawn(S) {
     while (S.obNext < Math.min(S.s + 170, S.target - 30)) {
@@ -59,7 +59,7 @@
   function drive(S, i) {
     const dt = C.DT;
     if (i.gas) S.v += C.ACC * dt * (1 - S.v / (C.VMAX * 1.25)); else S.v -= C.DRAG * dt;
-    if (i.brake) S.v -= C.BRAKE * (S.env === 'rain' ? 0.75 : 1) * (1 + 0.25 * (S.up.phanh || 0)) * dt;
+    if (i.brake) S.v -= C.BRAKE * (S.env === 'rain' && !S.up.lop ? 0.75 : 1) * (1 + 0.25 * (S.up.phanh || 0)) * dt;
     S.v = Math.max(0, Math.min(C.VMAX, S.v));
     S.steer = (i.right ? 1 : 0) - (i.left ? 1 : 0);
     S.x += S.steer * C.STEER * dt * Math.min(1, S.v / 4);
@@ -92,13 +92,14 @@
     S.plan.sort((a, b) => a.at - b.at);
     setPhase(S, 'ride');
   }
-  function rideRules(S, i) {
-    const j = job(S);
-    if (S.choice) { // trả lời khách: bấm 1-3; im lặng quá lâu thì khách tự nói tiếp
+  function answer(S, i) { // trả lời khách: bấm 1-3; im lặng quá lâu thì khách tự nói tiếp (trừ lúc đã dừng xe gọi tên)
       S.choice.t += C.DT; const o = i.ask != null ? S.choice.opts[i.ask] : null;
       if (o) { if (o.set) Object.assign(S.flags, o.set); ev(S, 'reply', { said: o.text, text: o.reply }); S.choice = null; if (o.bad) { ev(S, 'scare', { k: o.bad }); loseVia(S, o.bad); if (S.ending) return; } }
-      else if (S.choice.t > C.CHOICE_T) { ev(S, 'reply', { said: '', text: S.choice.quiet || '' }); S.choice = null; }
-    }
+      else if (!S.goi && S.choice.t > C.CHOICE_T) { ev(S, 'reply', { said: '', text: S.choice.quiet || '' }); S.choice = null; }
+  }
+  function rideRules(S, i) {
+    const j = job(S);
+    if (S.choice) { answer(S, i); if (S.ending) return; }
     while (S.plan.length && S.s >= S.plan[0].at && !S.rule && !S.choice) {
       const p = S.plan.shift();
       if (p.k === 'line') {
@@ -117,7 +118,7 @@
     R.t += C.DT;
     if (R.k === 'call') {
       if (i.mirror && R.t > C.CALL_GRACE) { S.rule = null; ev(S, 'scare', { k: 'call' }); loseVia(S, 'call'); }
-      else if (R.t > C.CALL_T) { S.rule = null; ev(S, 'ruleok', { k: 'call' }); }
+      else if (R.t > C.CALL_T * (S.up.chuong ? 0.5 : 1)) { S.rule = null; ev(S, 'ruleok', { k: 'call' }); }
     } else if (R.k === 'loop') { // đường lặp: dừng hẳn, giữ yên vài giây
       R.bad = S.v < C.STOP_V ? R.bad + C.DT : 0;
       if (R.bad > C.LOOP_HOLD) { S.rule = null; ev(S, 'ruleok', { k: 'loop' }); }
@@ -135,10 +136,11 @@
   function arrive(S) {
     const j = job(S);
     if (j.final) { finish(S, 'home'); return; }
+    if (j.goi && !S.goi) { S.goi = C.GOI_T; S.rule = null; S.obs = []; S.choice = { t: 0, opts: j.goi.opts }; ev(S, 'choice', { hold: true, text: j.goi.ask, opts: j.goi.opts.map((o) => o.text) }); return; }
     S.choice = null;
     if (j.rule.includes('money')) { setPhase(S, 'money'); return; }
     if (!j.ghost) S.money += j.fare;
-    ev(S, 'paid', { fare: j.ghost ? 0 : j.fare }); nextJob(S);
+    const ve = j.goi && j.goi.flag ? !!S.flags[j.goi.flag] : null; ev(S, 'paid', { fare: j.ghost ? 0 : j.fare, ve }); nextJob(S);
   }
 
   function step(S, i) {
@@ -166,6 +168,9 @@
         if (j.ghost) { S.log.push('spotted'); ev(S, 'spotted'); } else { S.log.push('refused'); star(S, C.STAR_REFUSE); }
         nextJob(S, 'left');
       }
+    } else if (S.phase === 'ride' && S.goi) { // xe đã dừng trước cửa: chọn tên để gọi, rồi nghe trả lời xong mới đi tiếp
+      S.v = Math.max(0, S.v - 12 * C.DT); S.s += S.v * C.DT;
+      if (S.choice) answer(S, i); else if ((S.goi -= C.DT) <= 0) { S.goi = 1; arrive(S); }
     } else if (S.phase === 'ride') {
       drive(S, i); if (S.ending) return;
       rideRules(S, i); if (S.ending) return;

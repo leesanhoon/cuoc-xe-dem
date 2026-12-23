@@ -1,7 +1,7 @@
 // node tools/campaign-test.cjs — chạy hết các đêm đã viết, kiểm dữ liệu, lưu/tải, chơi lại, và đo thời lượng.
 const SIM = require('../game/sim.js'), T = require('../game/story.js'), C = require('../game/config.js'), CAMP = require('../game/campaign.js'), fs = require('fs'), path = require('path');
 for (const f of fs.readdirSync(path.join(__dirname, '../game')).filter((f) => /^ch\d+\.js$/.test(f)).sort()) require('../game/' + f);
-let bad = 0; const fail = (m) => { bad++; console.log('HỎNG', m); }, HARD = ['noshadow', 'float'], words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+let bad = 0; const ends = new Set(); const fail = (m) => { bad++; console.log('HỎNG', m); }, HARD = ['noshadow', 'float'], words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 const mem = {}, store = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
 function night(G, o) {
   const S = SIM.newState(G.night * 97 + 11, CAMP.start(G)); let k = 0, w = 0;
@@ -19,7 +19,7 @@ function night(G, o) {
   }
   return { S, w };
 }
-for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts: false, pick: 0 }]) {
+for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts: true, pick: 2 }, { ghosts: false, pick: 0 }, { ghosts: false, pick: 1 }]) {
   let G = CAMP.fresh(), total = 0; const line = [];
   while (G.night < CAMP.NIGHTS.length) {
     const N = CAMP.NIGHTS[G.night], js = N.jobs(G.flags);
@@ -28,8 +28,12 @@ for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts:
     const f = CAMP.finish(G, S), read = w + [...N.intro, ...f.outro, ...f.clues].reduce((a, s) => a + words(s), 0), min = S.t / 60 + read / 200 + js.length * 15 / 60;
     total += min; line.push(min.toFixed(1)); CAMP.save(store, G); G = CAMP.load(store);
   }
+  const E = CAMP.ending(G); if (!E || E.text.some((x) => /undefined/.test(x))) fail('kết thúc lỗi'); ends.add(E.id); if (JSON.stringify(G).length > 1.5e6) fail('bản lưu quá lớn');
+  console.log(E.title, Math.round(JSON.stringify(G).length / 1024) + ' KB'); if (!CAMP.rewind(G, 24) || G.night !== 24 || G.flags.ket) fail('chọn lại đêm sai');
   console.log(`${o.ghosts ? 'chở hết' : 'bỏ ma  '} chọn ${o.pick + 1}: ${line.join(' + ')} = ${total.toFixed(1)} phút, ${G.money} nghìn, ${G.clues.length} manh mối`);
 }
+if (ends.size !== 5) fail('cần đủ 5 kết thúc, có ' + [...ends]);
+{ const G = CAMP.fresh(); G.night = 24; const r = night(G, { ghosts: true, pick: 0, sin: true }); if (r.S.flags.ve_khoa) fail('gọi sai tên mà vẫn tính là về'); if (r.S.via >= 3) fail('gọi sai tên không mất vía'); }
 // luật phải có tác dụng: nói tên thì mất vía, không chắn xe bám đuôi thì mất vía; làm đúng thì còn đủ
 for (const [n, o, want] of [[2, { ghosts: true, pick: 0 }, 3], [2, { ghosts: true, pick: 0, sin: true }, 2], [4, { ghosts: true, pick: 0 }, 3], [4, { ghosts: true, pick: 0, noblock: true }, 2], [12, { ghosts: true, pick: 0 }, 3], [12, { ghosts: true, pick: 0, noblock: true }, 2], [13, { ghosts: true, pick: 0 }, 3], [13, { ghosts: true, pick: 0, sin: true }, 0]]) { const G = CAMP.fresh(); G.night = n; const v = night(G, o).S.via; if (v !== want) fail(`đêm ${n + 1} ${JSON.stringify(o)}: vía ${v}, cần ${want}`); }
 { const G = CAMP.fresh(); G.money = 200; CAMP.start(G); G.money = 5; G.flags.x = 1; CAMP.retry(G); if (G.money !== 200 || G.flags.x) fail('chạy lại đêm không trả đúng trạng thái'); if (!CAMP.buy(G, 'via') || G.money !== 20 || CAMP.buy(G, 'via')) fail('mua đồ sai'); }

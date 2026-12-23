@@ -62,3 +62,4 @@ h3 { font-size: 19px; margin: 18px 0 8px; } #pText p { font-size: 19px; line-hei
 #kClues, #kRules { margin: 0 0 20px; padding-left: 24px; } #kClues li, #kRules li { padding: 4px 0; max-width: 60ch; }
 .note a { color: inherit; }
 .pcard { max-height: calc(100vh - 36px); overflow-y: auto; } .pcard > .btns { position: sticky; bottom: 0; padding: 12px 0; background: #121a20; } .credit { font-size: 14px; margin-top: 18px; }
+#kNights { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px; } #kNights button { padding: 8px 4px; font-size: 15px; } #kBack .note { margin: 0 0 12px; }

@@ -242,7 +242,8 @@
 
   // ---------- khởi tạo
   G.init = async function (canvas, onProgress) {
-    R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    // máy yếu hoặc trình duyệt khó tính: thử lại với thiết lập nhẹ
+    try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { console.warn(e.message); R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'default' }); } R.setPixelRatio(Math.min(devicePixelRatio, 1.6));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.35; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
     scene = new THREE.Scene(); scene.fog = new THREE.FogExp2('#0b1118', 0.0165); scene.background = new THREE.Color('#0b1118');
     cam = new THREE.PerspectiveCamera(68, 1, 0.05, 400); cam.layers.enable(1); scene.add(cam); rear = new THREE.PerspectiveCamera(46, 1.58, 0.1, 120); rt = new THREE.WebGLRenderTarget(640, 404, { samples: 4 });
@@ -260,7 +261,7 @@
     for (let i = 0; i < 12; i++) { const m = new THREE.Sprite(M.mist); m.scale.set(16 + hash(i, 1) * 14, 4 + hash(i, 2) * 3, 1); m.userData = { x: (hash(i, 3) - 0.5) * 30, z: i * 14, y: 0.6 + hash(i, 4) * 1.6 }; mist.push(m); scene.add(m); }
     { const g = new THREE.BufferGeometry(), a = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { a[i * 3] = (hash(i, 1) - 0.5) * 0.5; a[i * 3 + 1] = hash(i, 2); a[i * 3 + 2] = (hash(i, 3) - 0.5) * 0.35; } g.setAttribute('position', new THREE.BufferAttribute(a, 3)); drops = new THREE.Points(g, new THREE.PointsMaterial({ color: '#b9d2e6', size: 0.035 })); drops.visible = false; drops.frustumCulled = false; scene.add(drops); }
     const L = new THREE.GLTFLoader(), names = ['jacket', 'casual', 'dress', 'long', 'tee', 'suit', 'car-sedan', 'car-taxi', 'car-van', 'car-truck', 'car-suv', 'scooter']; let done = 0;
-    await Promise.all(names.map(async (n) => { const q = await L.loadAsync('models/' + n + '.glb'); models[n] = q; if (!n.startsWith('car') && n !== 'scooter') { q.scene.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(q.scene), h = bx.max.y - bx.min.y; q.k = q.scene.scale.x * (n === 'dress' || n === 'jacket' || n === 'casual' ? 1.6 : 1.7) / h; } onProgress && onProgress(++done / names.length); }));
+    await Promise.all(names.map(async (n) => { let q; for (let k = 0; !q; k++) try { q = await L.loadAsync('models/' + n + '.glb' + (k ? '?r=' + k : '')); } catch (e) { if (k >= 3) throw new Error('MODEL ' + n + ': ' + e.message); await new Promise((r) => setTimeout(r, 600 * (k + 1))); } models[n] = q; if (!n.startsWith('car') && n !== 'scooter') { q.scene.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(q.scene), h = bx.max.y - bx.min.y; q.k = q.scene.scale.x * (n === 'dress' || n === 'jacket' || n === 'casual' ? 1.6 : 1.7) / h; } onProgress && onProgress(++done / names.length); }));
     T.town = [0, 1, 2, 3].map((v) => template('town', v)); T.field = [0, 1, 2].map((v) => template('field', v)); T.bamboo = [0, 1].map((v) => template('bamboo', v)); T.dog = buildDog(); T.hole = buildHole();
     cock = buildCockpit(); scene.add(cock); gate = buildGate(); gate.visible = false; door = buildDoor(); door.visible = false; scene.add(gate, door);
     addEventListener('resize', G.resize); G.resize();

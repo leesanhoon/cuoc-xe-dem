@@ -152,5 +152,9 @@
     if (s) show('title', false); if (s === 'offer') { show('hud', true); enter('offer'); hud(0); } if (s === 'inspect') { S.phase = 'inspect'; show('hud', true); enter('inspect'); hud(0); } if (s === 'money') enter('money'); if (s === 'how') openHow('title'); if (s === 'pause') show('pause', true); if (s === 'day' || s === 'book') { G = CAMP.fresh(); G.money = 200; G.clues = ['Chủ cũ của xe chạy đêm rất giỏi.']; day(); if (s === 'book') $('bBook').click(); } if (s === 'page') page(CAMP.NIGHTS[0].title, CAMP.NIGHTS[0].intro, null); if (s === 'end') { S.ending = 'home'; S.ji = 5; showEnd(); }
     return;
   }
-  g.ready = document.fonts.load('800 23px "Be Vietnam Pro"', 'Ạ').then(() => GFX.init($('c'), (p) => { $('bPlay').textContent = `Đang tải ${Math.round(p * 100)}%`; })).then(() => { ready = true; $('bPlay').disabled = false; titleBtns(); requestAnimationFrame((t) => { last = t; frame(t); }); return true; }).catch((e) => { console.error(e); $('bPlay').textContent = 'Không tải được, hãy tải lại trang'; });
+  let failed = false;
+  g.ready = document.fonts.load('800 23px "Be Vietnam Pro"', 'Ạ').catch((e) => console.warn('font', e.message)).then(() => GFX.init($('c'), (p) => { if (!failed) $('bPlay').textContent = `Đang tải ${Math.round(p * 100)}%`; })).then(() => { ready = true; $('bPlay').disabled = false; titleBtns(); requestAnimationFrame((t) => { last = t; frame(t); }); return true; }).catch((e) => { console.error(e); failed = true; const m = String(e && e.message || e);
+    $('loadErr').textContent = /WebGL/i.test(m) ? 'Trình duyệt chưa mở được đồ họa 3D (WebGL). Hãy thoát hẳn trình duyệt rồi mở lại, bật "Tăng tốc phần cứng" (hardware acceleration) trong phần cài đặt, hoặc thử trình duyệt khác.' : /^MODEL/.test(m) ? 'Mạng bị rớt khi tải mô hình. Hãy kiểm tra mạng rồi tải lại trang.' : 'Game gặp lỗi khi khởi động. Hãy chụp màn hình này gửi lại nhé.';
+    $('loadErr').append(document.createElement('br'), 'Mã lỗi: ' + m.slice(0, 160)); show('loadErr', true); show('bOne', false); show('bHow', false);
+    $('bPlay').textContent = 'Tải lại trang'; $('bPlay').disabled = false; $('bPlay').onclick = () => location.reload(); });
 })();

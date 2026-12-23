@@ -49,7 +49,7 @@
       case 'tailswap': queue = []; subT = 0; sub('', TAIL[e.side], 4); break;
       case 'ruleok': queue = []; subT = 0; $('red').style.opacity = 0; if (e.k === 'call') sub('', 'Tiếng gọi tắt dần.'); if (e.k === 'tail') sub('', 'Nó tụt lại, rẽ vào chỗ không có đường.'); if (e.k === 'keep') sub('', 'Qua cổng chùa. Yên xe nhẹ hẳn.'); if (e.k === 'money') toast('Bạn chạy thẳng. Trong gương, xấp tiền bay lả tả rồi tan thành tro.'); break;
       case 'scare': queue = []; subT = 0; $('red').style.opacity = 1; GFX.scare(e.k); setTimeout(() => { $('red').style.opacity = 0; }, 1400); break;
-      case 'via': toast({ name: 'Bạn đã gọi tên người khuất. Mất một vía.', tail: 'Nó vượt qua sát bên. Yên xe trống không. Mất một vía.', call: 'Bạn đã nhìn lại. Mất một vía.', keep: 'Bạn đã giảm ga. Mất một vía.', money: 'Tiền ướt lạnh, tan thành tro trong tay. Mất một vía.' }[e.why]); break;
+      case 'via': toast({ dest: 'Bạn đã đổi đường theo lời nó. Mất một vía.', name: 'Bạn đã gọi tên người khuất. Mất một vía.', tail: 'Nó vượt qua sát bên. Yên xe trống không. Mất một vía.', call: 'Bạn đã nhìn lại. Mất một vía.', keep: 'Bạn đã giảm ga. Mất một vía.', money: 'Tiền ướt lạnh, tan thành tro trong tay. Mất một vía.' }[e.why]); break;
       case 'spotted': toast(`Thoát rồi. Vị khách đó ${clues(S.jobs[S.ji - 1] || j)}.`); break;
       case 'leave': if (!e.ghost) toast('Khách la với theo. Đó là người thật, bạn bị trừ 0,8 sao.'); break;
       case 'missed': toast('Chạy lố rồi, bạn phải vòng lại. Trừ 0,4 sao.'); break;

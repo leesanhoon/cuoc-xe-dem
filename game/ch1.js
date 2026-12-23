@@ -125,5 +125,6 @@
     outro: (F) => ['Qua cổng chùa, yên sau vẫn nặng. Tới đầu xóm Cây Dương mới nhẹ đi. Căn nhà cuối hẻm để đèn hiên tới sáng.', 'Trên app, cuốc cuối cùng ghi: "Chưa hoàn thành". Bên dưới là một nút bấm: "Nhận lại cuốc này sau".', 'Hết chương 1.'],
     clues: () => ['Bé An biết bạn đang chạy xe của ba em, dù chưa ai nói.', 'Anh Thìn chưa vào được cổng chùa vì còn người sống chưa nói thật.', 'Phải tìm người lái xe đuôi 71.'],
   });
+  root.NV = { G, nguoi, ma, TU, HOA, NHI, VESO, KHOA, BAY, DAU, TAI }; // dùng chung cho các chương sau
   if (node) module.exports = N;
 })(typeof window !== 'undefined' ? window : globalThis);

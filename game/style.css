@@ -61,3 +61,4 @@ h3 { font-size: 19px; margin: 18px 0 8px; } #pText p { font-size: 19px; line-hei
 #dShop { margin-bottom: 24px; } #dShop div { display: grid; grid-template-columns: 170px 1fr 150px; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); } #dShop span { color: var(--dim); font-size: 16px; } #dShop button { padding: 9px 10px; font-size: 16px; }
 #kClues, #kRules { margin: 0 0 20px; padding-left: 24px; } #kClues li, #kRules li { padding: 4px 0; max-width: 60ch; }
 .note a { color: inherit; }
+.pcard { max-height: calc(100vh - 36px); overflow-y: auto; } .pcard > .btns { position: sticky; bottom: 0; padding: 12px 0; background: #121a20; } .credit { font-size: 14px; margin-top: 18px; }

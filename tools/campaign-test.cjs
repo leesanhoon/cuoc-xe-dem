@@ -1,0 +1,34 @@
+// node tools/campaign-test.cjs — chạy hết các đêm đã viết, kiểm dữ liệu, lưu/tải, chơi lại, và đo thời lượng.
+const SIM = require('../game/sim.js'), T = require('../game/story.js'), C = require('../game/config.js'), CAMP = require('../game/campaign.js'), fs = require('fs'), path = require('path');
+for (const f of fs.readdirSync(path.join(__dirname, '../game')).filter((f) => /^ch\d+\.js$/.test(f)).sort()) require('../game/' + f);
+let bad = 0; const fail = (m) => { bad++; console.log('HỎNG', m); }, HARD = ['noshadow', 'float'], words = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+const mem = {}, store = { getItem: (k) => mem[k] || null, setItem: (k, v) => { mem[k] = v; } };
+function night(G, o) {
+  const S = SIM.newState(G.night * 97 + 11, CAMP.start(G)); let k = 0, w = 0;
+  while (S.phase !== 'end' && k++ < 60 * 3600) {
+    const i = {}, j = SIM.job(S);
+    if (S.phase === 'offer') i.accept = true;
+    else if (S.phase === 'inspect') { if (S.asked.length < 2) i.ask = S.asked.length; else if (S.pt > 1) i[!j.ghost || o.ghosts || j.must ? 'take' : 'leave'] = true; }
+    else if (S.phase === 'money') i.no = true;
+    else {
+      const d = S.target - S.s; i.gas = true; if (S.phase === 'pickup' && d < S.v * S.v / 22 + 3) { i.gas = false; i.brake = true; }
+      let best = null; for (const x of [1.5, 2.9, 0.4, -0.6, -1.7, -2.9]) { let c = Math.abs(x - S.x) * 0.3 + Math.abs(x - 1.5) * 0.1; for (const q of S.obs) { if (q.s < S.s - 1 || q.s - S.s > (q.kind === 'car' ? 45 : 26)) continue; const tt = Math.max(0, q.s - S.s) / Math.max(4, S.v - q.v), qx = q.kind === 'dog' ? q.x + q.dir * 2.1 * tt : q.x; if (Math.abs(qx - x) < q.w + 0.35) c += 20 / (1 + tt); } if (!best || c < best.c) best = { x, c }; }
+      i.left = best.x < S.x - 0.1; i.right = best.x > S.x + 0.1; if (S.choice && S.choice.t > 1) i.ask = o.pick;
+    }
+    SIM.step(S, i); for (const e of S.events) w += words(e.type === 'choice' ? e.text + ' ' + e.opts.join(' ') : e.type === 'answer' ? e.a : 0); // thoại trên đường chạy song song với lái, chỉ tính phần phải dừng đọc
+  }
+  return { S, w };
+}
+for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts: false, pick: 0 }]) {
+  let G = CAMP.fresh(), total = 0; const line = [];
+  while (G.night < CAMP.NIGHTS.length) {
+    const N = CAMP.NIGHTS[G.night], js = N.jobs(G.flags);
+    js.forEach((j, n) => { const h = j.looks.some((l) => HARD.includes(l)), at = `${N.id} cuốc ${n + 1}`; if (j.ghost !== h) fail(at + ': dấu hiệu chắc chắn không khớp'); if (!j.ans || ['name', 'dest', 'late'].some((q) => !j.ans[q])) fail(at + ': thiếu câu trả lời'); if (!j.ghost && j.rule.length) fail(at + ': người mà có luật ma'); if (j.looks.some((l) => !T.LOOKS[l])) fail(at + ': dấu hiệu lạ'); });
+    const { S, w } = night(G, o); if (S.ending !== 'done') { fail(`${N.id}: kết ${S.ending}`); break; }
+    const f = CAMP.finish(G, S), read = w + [...N.intro, ...f.outro, ...f.clues].reduce((a, s) => a + words(s), 0), min = S.t / 60 + read / 200 + js.length * 15 / 60;
+    total += min; line.push(min.toFixed(1)); CAMP.save(store, G); G = CAMP.load(store);
+  }
+  console.log(`${o.ghosts ? 'chở hết' : 'bỏ ma  '} chọn ${o.pick + 1}: ${line.join(' + ')} = ${total.toFixed(1)} phút, ${G.money} nghìn, ${G.clues.length} manh mối`);
+}
+{ const G = CAMP.fresh(); G.money = 200; CAMP.start(G); G.money = 5; G.flags.x = 1; CAMP.retry(G); if (G.money !== 200 || G.flags.x) fail('chạy lại đêm không trả đúng trạng thái'); if (!CAMP.buy(G, 'via') || G.money !== 20 || CAMP.buy(G, 'via')) fail('mua đồ sai'); }
+console.log(bad ? 'HỎNG ' + bad : 'ĐẠT'); process.exit(bad ? 1 : 0);

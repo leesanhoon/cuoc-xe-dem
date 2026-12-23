@@ -11,6 +11,7 @@
     KEEP_V: 8, KEEP_GRACE: 3, KEEP_LIMIT: 2.2, // luật "đừng giảm ga"
     CALL_T: 5, CALL_GRACE: 0.7,               // luật "đừng quay đầu"
     MONEY_T: 9,
+    CHOICE_T: 12,
     OB_GAP: [34, 58],
   };
   if (typeof module !== 'undefined') module.exports = root.CFG;

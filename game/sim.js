@@ -24,10 +24,14 @@
     return jobs;
   }
 
-  function newState(seed) {
-    const S = { seed: seed >>> 0, r: rngOf((seed ^ 0x9e3779b9) >>> 0), jobs: makeNight(seed), ji: 0, phase: 'offer', t: 0, pt: 0,
+  // opt (chiến dịch): jobs viết sẵn, via, star, money, flags. Không có opt = chế độ một đêm.
+  // Cuốc viết sẵn: { g, ghost, looks, ans, rule, fare, len?, talk: [chuỗi | {who?, text, set?} | {ask, opts: [{text, reply, set?}]}], must? }
+  function newState(seed, opt) {
+    opt = opt || {};
+    const S = { seed: seed >>> 0, r: rngOf((seed ^ 0x9e3779b9) >>> 0), jobs: opt.jobs || makeNight(seed), story: !!opt.jobs, flags: Object.assign({}, opt.flags), up: opt.up || {}, choice: null, done: [], ji: 0, phase: 'offer', t: 0, pt: 0,
       s: 0, x: 1.5, v: 0, legStart: 0, target: 0, gateS: null, obs: [], obNext: 0, hitT: 0, mirror: false,
       via: C.VIA, star: C.STAR0, money: 0, asked: [], heard: [], rule: null, plan: [], talkI: 0, log: [], events: [], ending: null };
+    for (const k of ['via', 'star', 'money']) if (opt[k] != null) S[k] = opt[k];
     return S;
   }
   const job = (S) => S.jobs[S.ji];
@@ -37,7 +41,10 @@
   function loseVia(S, why) { S.via--; S.log.push(why); ev(S, 'via', { why }); if (S.via <= 0) finish(S, 'lost'); }
   function star(S, d) { S.star = Math.max(0, Math.round((S.star - d) * 10) / 10); ev(S, 'star', { d }); if (S.star < C.STAR_MIN) finish(S, 'banned'); }
   function finish(S, e) { if (S.ending) return; S.ending = e; S.rule = null; setPhase(S, 'end'); }
-  function nextJob(S) { if (S.ending) return; S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; setPhase(S, 'offer'); }
+  function nextJob(S, how) {
+    if (S.ending) return; S.choice = null; S.done.push({ id: job(S).g.id, ghost: job(S).ghost, how: how || 'rode' }); ev(S, 'jobdone', { ji: S.ji, how: how || 'rode' });
+    if (S.ji + 1 >= S.jobs.length) { finish(S, 'done'); return; }
+    S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; setPhase(S, 'offer'); }
 
   function spawn(S) {
     while (S.obNext < Math.min(S.s + 170, S.target - 30)) {
@@ -52,7 +59,7 @@
   function drive(S, i) {
     const dt = C.DT;
     if (i.gas) S.v += C.ACC * dt * (1 - S.v / (C.VMAX * 1.25)); else S.v -= C.DRAG * dt;
-    if (i.brake) S.v -= C.BRAKE * dt;
+    if (i.brake) S.v -= C.BRAKE * (1 + 0.25 * (S.up.phanh || 0)) * dt;
     S.v = Math.max(0, Math.min(C.VMAX, S.v));
     S.steer = (i.right ? 1 : 0) - (i.left ? 1 : 0);
     S.x += S.steer * C.STEER * dt * Math.min(1, S.v / 4);
@@ -64,14 +71,14 @@
       if (o.kind === 'dog' && o.s - S.s < 24) { if (!o.run) { o.run = true; ev(S, 'bark', { x: o.x }); } o.x += o.dir * 2.1 * dt; }
       if (o.kind === 'car' && !o.horn && o.s - S.s < 32) { o.horn = true; ev(S, 'horn', { x: o.x }); }
       if (S.hitT <= 0 && !o.hit && Math.abs(o.s - S.s) < o.l && Math.abs(o.x - S.x) < o.w && S.v > 3) {
-        o.hit = true; S.hitT = C.HIT_IFRAME; S.v *= C.HIT_V; ev(S, 'hit', { kind: o.kind }); star(S, C.STAR_HIT);
+        o.hit = true; S.hitT = C.HIT_IFRAME; S.v *= C.HIT_V; ev(S, 'hit', { kind: o.kind }); star(S, C.STAR_HIT * (S.up.giap ? 0.5 : 1));
         if (S.ending) return;
       }
     }
     S.obs = S.obs.filter((o) => o.s > S.s - 25);
   }
   function startRide(S) {
-    const j = job(S), len = span(S.r, C.RIDE_LEN);
+    const j = job(S), len = j.len || span(S.r, C.RIDE_LEN);
     leg(S, len);
     if (j.ghost) {
       S.gateS = S.s + len * 0.74;
@@ -79,14 +86,26 @@
       if (j.rule.includes('call')) S.plan.push({ k: 'call', at: S.s + len * 0.2 });
       if (j.rule.includes('keep')) S.plan.push({ k: 'keep', at: S.s + len * 0.42 });
     }
-    S.plan.push({ k: 'talk', at: S.s + len * 0.1 }, { k: 'talk', at: S.s + len * 0.82 });
+    if (j.talk) j.talk.forEach((line, n) => S.plan.push({ k: 'line', line, at: S.s + len * (0.05 + 0.87 * n / j.talk.length) }));
+    else S.plan.push({ k: 'talk', at: S.s + len * 0.1 }, { k: 'talk', at: S.s + len * 0.82 });
     S.plan.sort((a, b) => a.at - b.at);
     setPhase(S, 'ride');
   }
   function rideRules(S, i) {
     const j = job(S);
-    while (S.plan.length && S.s >= S.plan[0].at && !S.rule) {
+    if (S.choice) { // trả lời khách: bấm 1-3; im lặng quá lâu thì khách tự nói tiếp
+      S.choice.t += C.DT; const o = i.ask != null ? S.choice.opts[i.ask] : null;
+      if (o) { if (o.set) Object.assign(S.flags, o.set); ev(S, 'reply', { said: o.text, text: o.reply }); S.choice = null; }
+      else if (S.choice.t > C.CHOICE_T) { ev(S, 'reply', { said: '', text: S.choice.quiet || '' }); S.choice = null; }
+    }
+    while (S.plan.length && S.s >= S.plan[0].at && !S.rule && !S.choice) {
       const p = S.plan.shift();
+      if (p.k === 'line') {
+        const l = typeof p.line === 'string' ? { text: p.line } : p.line;
+        if (l.set) Object.assign(S.flags, l.set);
+        if (l.ask) { S.choice = { t: 0, opts: l.opts, quiet: l.quiet }; ev(S, 'choice', { text: l.ask, opts: l.opts.map((o) => o.text) }); } else ev(S, 'talk', { text: l.text, who: l.who });
+        continue;
+      }
       if (p.k === 'talk') { ev(S, 'talk', { text: j.g.talk[S.talkI++ % j.g.talk.length] }); continue; }
       S.rule = { k: p.k, t: 0, bad: 0, text: p.k === 'call' ? T.CALLS[Math.floor(S.r() * T.CALLS.length)] : '' };
       ev(S, 'rule', { k: p.k, text: S.rule.text });
@@ -104,6 +123,7 @@
   function arrive(S) {
     const j = job(S);
     if (j.final) { finish(S, 'home'); return; }
+    S.choice = null;
     if (j.rule.includes('money')) { setPhase(S, 'money'); return; }
     if (!j.ghost) S.money += j.fare;
     ev(S, 'paid', { fare: j.ghost ? 0 : j.fare }); nextJob(S);
@@ -122,16 +142,17 @@
       }
     } else if (S.phase === 'inspect') {
       const k = 1 - Math.exp(-4 * C.DT); S.s += (S.target - 3.3 - S.s) * k; S.x += (0.7 - S.x) * k; // trườn tới sát khách
-      if (i.ask != null && S.asked.length < C.ASKS) {
+      if (i.ask != null && S.asked.length < C.ASKS + (S.up.tra || 0)) {
         const q = T.QUESTIONS[i.ask];
         if (q && !S.asked.includes(q.id)) { S.asked.push(q.id); const a = j.ans[q.id]; S.heard.push({ q: q.text, a }); ev(S, 'answer', { q: q.text, a }); }
       }
       if (i.take) { ev(S, 'take'); startRide(S); }
       else if (i.leave) {
-        ev(S, 'leave', { ghost: j.ghost });
         if (j.final) { finish(S, 'alone'); return; }
+        if (j.must) { ev(S, 'refuse', { text: j.must }); return; } // cuốc cốt truyện: không bỏ được
+        ev(S, 'leave', { ghost: j.ghost });
         if (j.ghost) { S.log.push('spotted'); ev(S, 'spotted'); } else { S.log.push('refused'); star(S, C.STAR_REFUSE); }
-        nextJob(S);
+        nextJob(S, 'left');
       }
     } else if (S.phase === 'ride') {
       drive(S, i); if (S.ending) return;

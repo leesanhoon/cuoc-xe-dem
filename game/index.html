@@ -52,9 +52,9 @@
 <section id="title" class="screen">
   <div class="tcard">
     <h1>Cuốc Xe Đêm</h1>
-    <p class="lede">Bạn chạy xe ôm ca khuya, sáu cuốc rồi về. Đêm nay có vài vị khách không phải người. Soi cho kỹ rồi hãy cho lên xe.</p>
-    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bHow">Hướng dẫn</button></div>
-    <p class="note">Chơi trên máy tính, nên đeo tai nghe và tắt đèn. Mỗi đêm khách khác nhau. Có vài cảnh giật mình.</p>
+    <p class="lede">Bạn chạy xe ôm ca khuya, trên chiếc xe của một người đã mất tích. Có vài vị khách không phải người. Soi cho kỹ rồi hãy cho lên xe.</p>
+    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bNew" hidden>Chơi lại từ đầu</button><button id="bOne">Chạy một đêm lẻ</button><button id="bHow">Hướng dẫn</button></div>
+    <p class="note">Chơi trên máy tính, nên đeo tai nghe và tắt đèn. Game tự lưu sau mỗi đêm. Có vài cảnh giật mình.</p>
   </div>
 </section>
 
@@ -88,6 +88,25 @@
   </div>
 </section>
 
+<section id="page" class="screen mid" hidden>
+  <div class="pcard"><h2 id="pTitle"></h2><div id="pText"></div><div class="btns"><button id="bPage" class="primary">Tiếp</button></div></div>
+</section>
+
+<section id="day" class="screen mid" hidden>
+  <div class="pcard wide">
+    <h2 id="dTitle"></h2>
+    <p class="note" id="dStat"></p>
+    <h3>Tiệm sửa xe</h3><div id="dShop"></div>
+    <div class="btns"><button id="bNight" class="primary"></button><button id="bBook">Sổ tay</button><button id="bHome">Về màn hình chính</button></div>
+  </div>
+</section>
+
+<section id="book" class="screen mid" hidden>
+  <div class="pcard wide"><h2>Sổ tay</h2><h3>Manh mối</h3><ul id="kClues"></ul><h3>Nội quy</h3><ol id="kRules"></ol><div class="btns"><button id="bBookX" class="primary">Đóng</button></div></div>
+</section>
+
+<section id="choice" class="panel low" hidden><p class="ask" id="cAsk"></p><div id="cs"></div></section>
+
 <section id="end" class="screen mid" hidden>
   <div class="pcard wide">
     <h2 id="eTitle"></h2>
@@ -104,6 +123,8 @@
 <script src="config.js?v=__V__"></script>
 <script src="story.js?v=__V__"></script>
 <script src="sim.js?v=__V__"></script>
+<script src="campaign.js?v=__V__"></script>
+<script src="ch1.js?v=__V__"></script>
 <script src="audio.js?v=__V__"></script>
 <script src="gfx.js?v=__V__"></script>
 <script src="main.js?v=__V__"></script>

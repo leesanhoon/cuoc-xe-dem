@@ -9,7 +9,7 @@ let bad = 0; const ok = (c, m) => { console.log(c ? 'đạt ' : 'HỎNG', m); if
   const p = await b.newPage({ viewport: { width: 1000, height: 600 } }), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|swiftshader/i.test(m.text()) && errs.push(m.text())); p.on('response', (r) => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
   await p.goto(url + '?manual&seed=21&r=' + Date.now()); await p.waitForFunction(() => window.game && game.ready); await p.evaluate(() => game.ready);
   const vis = (id) => p.evaluate((i) => !document.getElementById(i).hidden, id);
-  await p.keyboard.press('Enter'); ok(await vis('how'), 'Enter ở tiêu đề mở nội quy'); await p.screenshot({ path: out + '/how.png', timeout: 180000 });
+  await p.click('#bOne'); ok(await vis('how'), 'Chạy một đêm lẻ mở nội quy'); await p.screenshot({ path: out + '/how.png', timeout: 180000 });
   await p.keyboard.press('Enter'); ok(await vis('offer'), 'Enter ở nội quy bắt đầu ca, hiện cuốc đầu');
   await p.keyboard.press('Escape'); ok(await vis('pause') && !(await vis('offer')), 'Esc tạm dừng'); await p.click('#bRules'); ok(await vis('how'), 'xem lại nội quy khi tạm dừng'); await p.keyboard.press('Escape'); ok(await vis('pause'), 'Esc quay lại tạm dừng'); await p.click('#bResume'); ok(await vis('offer') && !(await vis('pause')), 'chạy tiếp');
   const down = new Set(); const hold = async (k, on) => { if (on && !down.has(k)) { down.add(k); await p.keyboard.down(k); } if (!on && down.has(k)) { down.delete(k); await p.keyboard.up(k); } };

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuốc Xe Đêm</title>
+<meta name="description" content="Game kinh dị 3D trên web: chạy xe ôm ca khuya, soi dấu hiệu để biết khách nào là người, khách nào không. Chơi trên máy tính, sáu cuốc một đêm.">
+<meta property="og:title" content="Cuốc Xe Đêm">
+<meta property="og:description" content="Sáu cuốc xe từ 23 giờ đến 3 giờ sáng. Có khách không phải người. Chở hay bỏ chạy?">
+<meta property="og:image" content="https://cuocxedem.tanninh.id.vn/og.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230b1118'/><circle cx='16' cy='16' r='8' fill='%23f0b64a'/></svg>">
+<script>if(location.protocol==='http:'&&location.hostname==='cuocxedem.tanninh.id.vn')location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<link rel="preload" href="fonts/be-vietnam-pro-vietnamese-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css?v=__V__">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="red"></div><div id="fade"></div>
+
+<div id="hud" hidden>
+  <div id="stats"><span id="hTime"></span><span id="hStar"></span><span id="hVia"></span><span id="hMoney"></span></div>
+  <div id="dist"></div>
+  <div id="hint"></div>
+  <div id="sub"><b id="subWho"></b><span id="subText"></span></div>
+  <div id="toast"></div>
+</div>
+
+<section id="offer" class="panel" hidden>
+  <h2>Có cuốc mới</h2>
+  <p class="big" id="oName"></p>
+  <p id="oLook"></p>
+  <dl><div><dt>Đón</dt><dd id="oFrom"></dd></div><div><dt>Đến</dt><dd id="oTo"></dd></div><div><dt>Tiền</dt><dd id="oFare"></dd></div></dl>
+  <button id="bAccept" class="primary"><kbd>Enter</kbd> Nhận cuốc</button>
+</section>
+
+<section id="inspect" class="panel" hidden>
+  <h2 id="iName"></h2>
+  <p id="iLook"></p>
+  <p>Về <span id="iTo"></span></p>
+  <p class="ask" id="iLeft"></p>
+  <div id="qs"></div>
+  <div class="two"><button id="bTake" class="primary"><kbd>E</kbd> Chở</button><button id="bLeave"><kbd>X</kbd> Bỏ chạy</button></div>
+</section>
+
+<section id="money" class="panel" hidden>
+  <h2>Khách trả tiền</h2>
+  <p id="mText"></p>
+  <div class="two"><button id="bYes"><kbd>E</kbd> Cầm tiền</button><button id="bNo"><kbd>X</kbd> Không lấy</button></div>
+</section>
+
+<section id="title" class="screen">
+  <div class="tcard">
+    <h1>Cuốc Xe Đêm</h1>
+    <p class="lede">Bạn chạy xe ôm ca khuya, sáu cuốc rồi về. Đêm nay có vài vị khách không phải người. Soi cho kỹ rồi hãy cho lên xe.</p>
+    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bHow">Hướng dẫn</button></div>
+    <p class="note">Chơi trên máy tính, nên đeo tai nghe và tắt đèn. Mỗi đêm khách khác nhau. Có vài cảnh giật mình.</p>
+  </div>
+</section>
+
+<section id="how" class="screen mid" hidden>
+  <div class="pcard">
+    <h2>Nội quy tài xế đêm</h2>
+    <ol id="rules"></ol>
+    <p class="note" id="howNote">Có ba vía. Phạm nội quy khi chở nhầm khách thì mất một vía. Dưới 3 sao là bị khoá app.</p>
+    <dl class="keys">
+      <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Ga, phanh</dd></div>
+      <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Lách trái, phải</dd></div>
+      <div><dt><kbd>Q</kbd></dt><dd>Giữ để nhìn gương</dd></div>
+      <div><dt><kbd>Chuột</kbd></dt><dd>Nhìn quanh, soi khách</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Tạm dừng, xem lại nội quy</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Tắt, bật tiếng</dd></div>
+    </dl>
+    <div class="btns"><button id="bGo" class="primary">Nổ máy</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen mid" hidden>
+  <div class="pcard">
+    <h2>Tạm dừng</h2>
+    <div class="btns col">
+      <button id="bResume" class="primary">Chạy tiếp</button>
+      <button id="bRules">Nội quy và phím bấm</button>
+      <button id="bMute">Tắt tiếng</button>
+      <label class="vol">Âm lượng <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+      <button id="bQuit">Bỏ ca, về màn hình chính</button>
+    </div>
+  </div>
+</section>
+
+<section id="end" class="screen mid" hidden>
+  <div class="pcard wide">
+    <h2 id="eTitle"></h2>
+    <p class="lede" id="eText"></p>
+    <ul id="eList"></ul>
+    <p class="note" id="eStat"></p>
+    <div class="btns"><button id="bAgain" class="primary">Chạy đêm khác</button><a class="btn" href="https://game.tanninh.id.vn">Game khác</a></div>
+  </div>
+</section>
+
+<div id="mobile"><p>Game này chơi trên máy tính có bàn phím.</p></div>
+
+<script src="vendor/three.js?v=__V__"></script>
+<script src="config.js?v=__V__"></script>
+<script src="story.js?v=__V__"></script>
+<script src="sim.js?v=__V__"></script>
+<script src="audio.js?v=__V__"></script>
+<script src="gfx.js?v=__V__"></script>
+<script src="main.js?v=__V__"></script>
+</body>
+</html>

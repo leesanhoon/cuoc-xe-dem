@@ -1,0 +1,8 @@
+# Cuốc Xe Đêm
+
+Game kinh dị 3D trên web (three.js): chạy xe ôm ca khuya, soi dấu hiệu để biết khách nào không phải người.
+Chơi: https://cuocxedem.tanninh.id.vn (máy tính, bàn phím + chuột)
+
+- `game/sim.js` luật chơi, `story.js` khách và lời thoại, `config.js` số liệu, `gfx.js` hình, `audio.js` tiếng, `main.js` màn hình và phím
+- `node tools/sim-test.cjs 500` kiểm luật; `tools/play-check.cjs` chơi trọn một đêm bằng phím; `tools/shots.cjs` chụp từng cảnh
+- Nguồn model: `game/models/CREDITS.txt`; nguồn âm thanh: `game/audio/CREDITS.md`

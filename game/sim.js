@@ -1,0 +1,148 @@
+// Luật chơi, không đụng DOM. step(S, input) chạy đúng 1/60 giây; S.events là sự kiện của bước đó.
+// input: gas brake left right mirror (giữ) · accept ask(0-2) take leave yes no (bấm)
+(function (root) {
+  const node = typeof module !== 'undefined';
+  const C = node ? require('./config.js') : root.CFG, T = node ? require('./story.js') : root.STORY;
+  function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const span = (r, a) => a[0] + r() * (a[1] - a[0]);
+  function shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function makeNight(seed) {
+    const r = rngOf(seed), gs = shuffle(r, T.GUESTS).slice(0, 5);
+    // cuốc 1 luôn là người; trong 4 cuốc giữa có 2 hoặc 3 ma
+    const mid = shuffle(r, r() < 0.5 ? [1, 1, 0, 0] : [1, 1, 1, 0]);
+    const jobs = gs.map((g, i) => {
+      const ghost = i > 0 && !!mid[i - 1], hard = shuffle(r, ['noshadow', 'float']), soft = shuffle(r, ['wet', 'pale', 'still']);
+      const looks = ghost ? [hard[0], soft[0]] : (i > 0 && r() < 0.6 ? [soft[0]] : []);
+      const ans = Object.assign({}, g.human);
+      // ma: 2 trong 3 câu trả lời lộ, nên hỏi 2 câu luôn trúng ít nhất 1
+      if (ghost) shuffle(r, ['name', 'dest', 'late']).slice(0, 2).forEach((k) => { ans[k] = g.ghost[k]; });
+      else if (looks[0]) ans.late = T.EXCUSE[looks[0]];
+      return { g, ghost, looks, ans, rule: ghost ? shuffle(r, ['keep', 'call', 'money']).slice(0, 2) : [], fare: 20 + Math.floor(r() * 6) * 5 };
+    });
+    jobs.push({ g: T.FINAL, ghost: true, final: true, looks: ['noshadow', 'still'], ans: T.FINAL.ghost, rule: ['call', 'keep'], fare: 0 });
+    return jobs;
+  }
+
+  function newState(seed) {
+    const S = { seed: seed >>> 0, r: rngOf((seed ^ 0x9e3779b9) >>> 0), jobs: makeNight(seed), ji: 0, phase: 'offer', t: 0, pt: 0,
+      s: 0, x: 1.5, v: 0, legStart: 0, target: 0, gateS: null, obs: [], obNext: 0, hitT: 0, mirror: false,
+      via: C.VIA, star: C.STAR0, money: 0, asked: [], heard: [], rule: null, plan: [], talkI: 0, log: [], events: [], ending: null };
+    return S;
+  }
+  const job = (S) => S.jobs[S.ji];
+  function ev(S, type, o) { S.events.push(Object.assign({ type }, o)); }
+  function setPhase(S, p) { S.phase = p; S.pt = 0; ev(S, 'phase', { p }); }
+  function leg(S, len) { S.legStart = S.s; S.target = S.s + len; S.obs = S.obs.filter((o) => o.s > S.s - 20 && o.s < S.s + 5); S.obNext = S.s + 45; }
+  function loseVia(S, why) { S.via--; S.log.push(why); ev(S, 'via', { why }); if (S.via <= 0) finish(S, 'lost'); }
+  function star(S, d) { S.star = Math.max(0, Math.round((S.star - d) * 10) / 10); ev(S, 'star', { d }); if (S.star < C.STAR_MIN) finish(S, 'banned'); }
+  function finish(S, e) { if (S.ending) return; S.ending = e; S.rule = null; setPhase(S, 'end'); }
+  function nextJob(S) { if (S.ending) return; S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; setPhase(S, 'offer'); }
+
+  function spawn(S) {
+    while (S.obNext < Math.min(S.s + 170, S.target - 30)) {
+      const k = S.r(), kind = k < 0.45 ? 'hole' : k < 0.65 ? 'dog' : 'car', y = S.obNext;
+      // xe ngược chiều luôn bên trái; ổ gà, chó ở bất kỳ làn nào; luôn chừa một lối đi
+      if (kind === 'car') S.obs.push({ kind, s: y + 60, x: -1.7, v: -9, w: 1.5, l: 2.6 });
+      else if (kind === 'dog') { const d = S.r() < 0.5 ? 1 : -1; S.obs.push({ kind, s: y, x: 3.4 * d, dir: -d, v: 0, w: 0.75, l: 0.9 }); }
+      else S.obs.push({ kind, s: y, x: S.r() < 0.6 ? 1.5 : -0.6, v: 0, w: 0.8, l: 0.8 });
+      S.obNext += span(S.r, C.OB_GAP);
+    }
+  }
+  function drive(S, i) {
+    const dt = C.DT;
+    if (i.gas) S.v += C.ACC * dt * (1 - S.v / (C.VMAX * 1.25)); else S.v -= C.DRAG * dt;
+    if (i.brake) S.v -= C.BRAKE * dt;
+    S.v = Math.max(0, Math.min(C.VMAX, S.v));
+    S.steer = (i.right ? 1 : 0) - (i.left ? 1 : 0);
+    S.x += S.steer * C.STEER * dt * Math.min(1, S.v / 4);
+    S.x = Math.max(-C.HALF, Math.min(C.HALF, S.x));
+    S.s += S.v * dt; S.hitT -= dt;
+    spawn(S);
+    for (const o of S.obs) {
+      o.s += o.v * dt;
+      if (o.kind === 'dog' && o.s - S.s < 24) { if (!o.run) { o.run = true; ev(S, 'bark', { x: o.x }); } o.x += o.dir * 2.1 * dt; }
+      if (o.kind === 'car' && !o.horn && o.s - S.s < 32) { o.horn = true; ev(S, 'horn', { x: o.x }); }
+      if (S.hitT <= 0 && !o.hit && Math.abs(o.s - S.s) < o.l && Math.abs(o.x - S.x) < o.w && S.v > 3) {
+        o.hit = true; S.hitT = C.HIT_IFRAME; S.v *= C.HIT_V; ev(S, 'hit', { kind: o.kind }); star(S, C.STAR_HIT);
+        if (S.ending) return;
+      }
+    }
+    S.obs = S.obs.filter((o) => o.s > S.s - 25);
+  }
+  function startRide(S) {
+    const j = job(S), len = span(S.r, C.RIDE_LEN);
+    leg(S, len);
+    if (j.ghost) {
+      S.gateS = S.s + len * 0.74;
+      // thứ tự trên đường: gọi tên → giữ ga → tới nơi mới đưa tiền
+      if (j.rule.includes('call')) S.plan.push({ k: 'call', at: S.s + len * 0.2 });
+      if (j.rule.includes('keep')) S.plan.push({ k: 'keep', at: S.s + len * 0.42 });
+    }
+    S.plan.push({ k: 'talk', at: S.s + len * 0.1 }, { k: 'talk', at: S.s + len * 0.82 });
+    S.plan.sort((a, b) => a.at - b.at);
+    setPhase(S, 'ride');
+  }
+  function rideRules(S, i) {
+    const j = job(S);
+    while (S.plan.length && S.s >= S.plan[0].at && !S.rule) {
+      const p = S.plan.shift();
+      if (p.k === 'talk') { ev(S, 'talk', { text: j.g.talk[S.talkI++ % j.g.talk.length] }); continue; }
+      S.rule = { k: p.k, t: 0, bad: 0, text: p.k === 'call' ? T.CALLS[Math.floor(S.r() * T.CALLS.length)] : '' };
+      ev(S, 'rule', { k: p.k, text: S.rule.text });
+    }
+    const R = S.rule; if (!R) return;
+    R.t += C.DT;
+    if (R.k === 'call') {
+      if (i.mirror && R.t > C.CALL_GRACE) { S.rule = null; ev(S, 'scare', { k: 'call' }); loseVia(S, 'call'); }
+      else if (R.t > C.CALL_T) { S.rule = null; ev(S, 'ruleok', { k: 'call' }); }
+    } else if (R.k === 'keep') {
+      if (S.s >= S.gateS) { S.rule = null; ev(S, 'ruleok', { k: 'keep' }); return; }
+      if (R.t > C.KEEP_GRACE) { R.bad = S.v < C.KEEP_V ? R.bad + C.DT : Math.max(0, R.bad - C.DT * 0.5); if (R.bad > C.KEEP_LIMIT) { S.rule = null; ev(S, 'scare', { k: 'keep' }); loseVia(S, 'keep'); } }
+    }
+  }
+  function arrive(S) {
+    const j = job(S);
+    if (j.final) { finish(S, 'home'); return; }
+    if (j.rule.includes('money')) { setPhase(S, 'money'); return; }
+    if (!j.ghost) S.money += j.fare;
+    ev(S, 'paid', { fare: j.ghost ? 0 : j.fare }); nextJob(S);
+  }
+
+  function step(S, i) {
+    S.events = []; S.t += C.DT; S.pt += C.DT; S.mirror = !!i.mirror;
+    const j = job(S);
+    if (S.phase === 'offer') { S.v = Math.max(0, S.v - 6 * C.DT); S.s += S.v * C.DT; if (i.accept && S.pt > 0.4) { leg(S, span(S.r, C.PICK_LEN)); setPhase(S, 'pickup'); } }
+    else if (S.phase === 'pickup') {
+      drive(S, i); if (S.ending) return;
+      const d = S.target - S.s;
+      if (Math.abs(d) < C.STOP_ZONE && S.v < C.STOP_V) { S.v = 0; S.obs = []; setPhase(S, 'inspect'); }
+      else if (d < -C.STOP_ZONE) { // chạy lố: quay lại
+        S.s = S.target - 60; S.v = 0; S.obs = []; ev(S, 'missed'); star(S, C.STAR_MISS);
+      }
+    } else if (S.phase === 'inspect') {
+      const k = 1 - Math.exp(-4 * C.DT); S.s += (S.target - 3.3 - S.s) * k; S.x += (0.7 - S.x) * k; // trườn tới sát khách
+      if (i.ask != null && S.asked.length < C.ASKS) {
+        const q = T.QUESTIONS[i.ask];
+        if (q && !S.asked.includes(q.id)) { S.asked.push(q.id); const a = j.ans[q.id]; S.heard.push({ q: q.text, a }); ev(S, 'answer', { q: q.text, a }); }
+      }
+      if (i.take) { ev(S, 'take'); startRide(S); }
+      else if (i.leave) {
+        ev(S, 'leave', { ghost: j.ghost });
+        if (j.final) { finish(S, 'alone'); return; }
+        if (j.ghost) { S.log.push('spotted'); ev(S, 'spotted'); } else { S.log.push('refused'); star(S, C.STAR_REFUSE); }
+        nextJob(S);
+      }
+    } else if (S.phase === 'ride') {
+      drive(S, i); if (S.ending) return;
+      rideRules(S, i); if (S.ending) return;
+      if (S.s >= S.target) arrive(S);
+    } else if (S.phase === 'money') {
+      S.v = Math.max(0, S.v - 9 * C.DT); S.s += S.v * C.DT;
+      if (i.yes) { ev(S, 'scare', { k: 'money' }); loseVia(S, 'money'); nextJob(S); }
+      else if (i.no || S.pt > C.MONEY_T) { ev(S, 'ruleok', { k: 'money' }); nextJob(S); }
+    }
+  }
+  const SIM = { newState, step, makeNight, job };
+  root.SIM = SIM; if (node) module.exports = SIM;
+})(typeof window !== 'undefined' ? window : globalThis);

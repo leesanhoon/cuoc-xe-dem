@@ -2,14 +2,16 @@
 (function (root) {
   const node = typeof module !== 'undefined', T = node ? require('./story.js') : root.STORY, N = root.NIGHTS = root.NIGHTS || [];
   const G = (id) => T.GUESTS.find((g) => g.id === id);
-  const nguoi = (g, talk, o) => Object.assign({ g, ghost: false, looks: [], ans: g.human, rule: [], fare: 30, len: 900, talk }, o);
-  const ma = (g, looks, rule, talk, o) => Object.assign({ g, ghost: true, looks, ans: g.ghost, rule, fare: 0, len: 900, talk }, o);
+  // Giá cuốc tính từ tên khách, người hay ma đều như nhau: giá không được lộ ai là ma. Ma không trả tiền thật (sim.js).
+  const gia = (g) => 20 + [...g.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 6 * 5;
+  const nguoi = (g, talk, o) => Object.assign({ g, ghost: false, looks: [], ans: g.human, rule: [], fare: gia(g), len: 900, talk }, o);
+  const ma = (g, looks, rule, talk, o) => Object.assign({ g, ghost: true, looks, ans: g.ghost, rule, fare: gia(g), len: 900, talk }, o);
 
-  const TU = { id: 'chitu', model: 'casual', name: 'Chị Tư', look: 'Áo xanh lá, xách giỏ', from: 'Quán nước Chị Tư', to: 'Chợ đầu mối', shirt: '#4d7a52', bottom: '#2b2a2a',
+  const TU = { id: 'chitu', model: 'casual', name: 'Chị Tư', look: 'Áo thun xanh lá, quần sẫm', from: 'Quán nước Chị Tư', to: 'Chợ đầu mối', shirt: '#4d7a52', bottom: '#2b2a2a',
     human: { name: 'Tư. Quán nước đầu bãi xe đó, cưng ghé hoài mà.', dest: 'Chợ đầu mối. Chị lấy đá với chanh.', late: 'Bán nước đêm thì phải đi chợ đêm chớ.' } };
-  const HOA = { id: 'thayhoa', model: 'tee', name: 'Thầy Hoà', look: 'Áo xám tro, ôm tập vở', from: 'Trường Bến Đá', to: 'Xóm Cây Dương', shirt: '#7d7f86', bottom: '#30343c',
+  const HOA = { id: 'thayhoa', model: 'tee', name: 'Thầy Hoà', look: 'Áo khoác xám, áo trong nâu', from: 'Trường Bến Đá', to: 'Xóm Cây Dương', shirt: '#7d7f86', bottom: '#30343c',
     human: { name: 'Hoà. Tôi dạy văn ở trường này.', dest: 'Xóm Cây Dương, căn có đèn hiên.', late: 'Chấm bài. Ở lớp yên hơn ở nhà.' } };
-  const NHI = { id: 'benhi', model: 'dress', name: 'Nhi', look: 'Váy trắng, đi một mình', from: 'Cổng công viên Cũ', to: 'Nhà của Nhi', shirt: '#dfe3e6', bottom: '#dfe3e6',
+  const NHI = { id: 'benhi', model: 'dress', scale: 0.74, name: 'Nhi', look: 'Váy trắng, đi một mình', from: 'Cổng công viên Cũ', to: 'Nhà của Nhi', shirt: '#dfe3e6', bottom: '#dfe3e6',
     ghost: { name: 'Nhi. Mẹ dặn không nói họ cho người lạ.', dest: 'Nhà có cây khế. Người ta đốn cây khế rồi.', late: 'Con chơi trốn tìm. Chưa ai tìm ra con hết.' } };
 
   N.push({
@@ -68,15 +70,15 @@
   });
 
   // Đêm 4-6: 7 cuốc mỗi đêm
-  const VESO = { id: 'diba', model: 'casual', name: 'Dì Ba Vé Số', look: 'Áo tím, đội nón', from: 'Bến xe Cây Me', to: 'Hẻm Lò Bún', shirt: '#6b4d78', bottom: '#2a2730',
+  const VESO = { id: 'diba', model: 'casual', name: 'Dì Ba Vé Số', look: 'Áo thun tím, quần sẫm', from: 'Bến xe Cây Me', to: 'Hẻm Lò Bún', shirt: '#6b4d78', bottom: '#2a2730',
     human: { name: 'Dì Ba. Bán vé số, ai cũng kêu vậy.', dest: 'Hẻm Lò Bún, chỗ có mùi bún chua đó.', late: 'Ế mười tờ. Dì ráng ngồi thêm, ai dè khuya.' } };
-  const KHOA = { id: 'khoa', model: 'long', name: 'Khoa', look: 'Áo giao hàng vàng', from: 'Kho hàng Ngã Năm', to: 'Trọ Dốc Đá', shirt: '#c79a2e', bottom: '#23262d',
+  const KHOA = { id: 'khoa', model: 'long', name: 'Khoa', look: 'Áo vàng, quần sẫm', from: 'Kho hàng Ngã Năm', to: 'Trọ Dốc Đá', shirt: '#c79a2e', bottom: '#23262d',
     human: { name: 'Khoa, dân giao hàng. Đồng nghiệp nha.', dest: 'Trọ Dốc Đá, dãy B.', late: 'Xe em bể bánh, gửi lại kho rồi.' } };
-  const BAY = { id: 'ongbay', model: 'tee', name: 'Ông Bảy', look: 'Áo lam, đeo chuỗi hạt', from: 'Nhà máy nước', to: 'Chùa An Lạc', shirt: '#8793a0', bottom: '#5c6670', hair: '#d2d0ca',
+  const BAY = { id: 'ongbay', model: 'tee', name: 'Ông Bảy', look: 'Tóc bạc, áo khoác xám lam', from: 'Nhà máy nước', to: 'Chùa An Lạc', shirt: '#8793a0', bottom: '#5c6670', hair: '#d2d0ca',
     human: { name: 'Bảy. Tôi quét sân chùa An Lạc.', dest: 'Về chùa. Cậu chạy ngang hoài chớ gì.', late: 'Đi tụng cho một nhà mới có tang.' } };
-  const DAU = { id: 'codau', model: 'dress', name: 'Ngọc Diệp', look: 'Áo cưới trắng', from: 'Nhà hàng tiệc cưới Song Hỷ', to: 'Nhà trai', shirt: '#ece6dc', bottom: '#ece6dc',
+  const DAU = { id: 'codau', model: 'dress', name: 'Ngọc Diệp', look: 'Váy cưới trắng, ngắn', from: 'Nhà hàng tiệc cưới Song Hỷ', to: 'Nhà trai', shirt: '#ece6dc', bottom: '#ece6dc',
     ghost: { name: 'Diệp. Trên thiệp in tên em màu vàng.', dest: 'Nhà trai. Đi hoài mà chưa tới.', late: 'Xe hoa bỏ quên em rồi.' } };
-  const TAI = { id: 'xetai', model: 'tee', name: 'Anh Đức', look: 'Áo ca rô đỏ, tay dính nhớt', from: 'Trạm cân Cũ', to: 'Cây số 13', shirt: '#7c3a32', bottom: '#2f3238',
+  const TAI = { id: 'xetai', model: 'tee', name: 'Anh Đức', look: 'Áo khoác đỏ sẫm, quần đen', from: 'Trạm cân Cũ', to: 'Cây số 13', shirt: '#7c3a32', bottom: '#2f3238',
     ghost: { name: 'Đức. Tên còn sơn trên cửa xe tải, dưới lớp sét.', dest: 'Cây số 13. Xe tôi còn nằm dưới đó.', late: 'Tôi chợp mắt có một chút thôi.' } };
 
   N.push({
@@ -118,7 +120,7 @@
       nguoi(HOA, [F.hoa_biet ? 'Tôi giữ lời, chưa nói với em An.' : 'Em An đi học lại rồi.', 'Em nhờ tôi đưa tờ giấy này cho "chú chạy xe của ba".', 'Tôi chưa từng nói gì với em. Em tự biết.', { ask: 'Cậu đọc bây giờ không?', opts: [{ text: 'Thầy đọc giùm tôi.', reply: '"Chú ơi, chú chở ba con về giùm con. Con để đèn."', set: { thu_an: 1 } }, { text: 'Để tôi đọc sau.', reply: 'Ừ. Để trong túi áo, bên trái.', set: { thu_an: 2 } }] }]),
       ma(NHI, ['float', 'still'], ['keep', 'money'], ['Chú ơi, con đếm xong rồi.', 'Giờ tới phiên con đi tìm.', 'Con tìm được chú Thìn rồi. Chú ngồi khóc ở chỗ có cái cống.', 'Con cho chú Thìn viên kẹo mà chú không cầm được.', 'Chú đi đón chú Thìn đi. Lẹ lên.'], { len: 1050 }),
       nguoi(BAY, ['Ba giờ kém mười rồi. Cậu tính đi thiệt hả?', 'Vậy nghe tôi dặn. Đêm nay cậu ta chưa về được đâu.', 'Còn mấy người chưa chịu nói thật. Còn người sống mắc nợ thì người chết chưa đi.', 'Nhưng cứ tới đi. Để cậu ta biết có người tới.']),
-      ma(T.FINAL, ['noshadow', 'still'], ['keep', 'call'], ['Lâu rồi mới có người nhận cuốc này.', 'Cậu giữ xe kỹ. Tôi nghe tiếng máy là biết.', F.thu_an ? 'Trong túi áo cậu có thư của con tôi. Đừng đọc cho tôi nghe. Tôi mà nghe thì không ngồi yên được.' : 'Con tôi học giỏi không?', 'Tới cổng chùa thì cậu cứ chạy. Tôi sẽ thử đi vô.', 'Lần nào cũng vậy. Tới đây là chân tôi quay lại.'], { len: 1200, must: 'Người đàn ông không nói gì. Bạn cũng không nổ máy bỏ đi được.' }),
+      ma(T.FINAL, ['noshadow', 'still'], ['keep', 'call'], ['Lâu rồi mới có người nhận cuốc này.', 'Cậu giữ xe kỹ. Tôi nghe tiếng máy là biết.', F.thu_an ? 'Trong túi áo cậu có thư của con tôi. Đừng đọc cho tôi nghe. Tôi mà nghe thì không ngồi yên được.' : 'Con tôi học giỏi không?', 'Tới cổng chùa thì cậu cứ chạy. Tôi sẽ thử đi vô.', 'Lần nào cũng vậy. Tới đây là chân tôi quay lại.'], { fare: 0, len: 1200, must: 'Người đàn ông không nói gì. Bạn cũng không nổ máy bỏ đi được.' }),
     ],
     outro: (F) => ['Qua cổng chùa, yên sau vẫn nặng. Tới đầu xóm Cây Dương mới nhẹ đi. Căn nhà cuối hẻm để đèn hiên tới sáng.', 'Trên app, cuốc cuối cùng ghi: "Chưa hoàn thành". Bên dưới là một nút bấm: "Nhận lại cuốc này sau".', 'Hết chương 1.'],
     clues: () => ['Bé An biết bạn đang chạy xe của ba em, dù chưa ai nói.', 'Anh Thìn chưa vào được cổng chùa vì còn người sống chưa nói thật.', 'Phải tìm người lái xe đuôi 71.'],

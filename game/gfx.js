@@ -210,7 +210,7 @@
     });
     g.add(sc); const mx = new THREE.AnimationMixer(sc), clip = src.animations.find((a) => new RegExp(o.clip).test(a.name)) || src.animations[0];
     const act = mx.clipAction(clip); if (o.clip === 'Sitting') { act.setLoop(THREE.LoopOnce); act.clampWhenFinished = true; } act.play(); mx.update(o.clip === 'Sitting' ? clip.duration * 0.98 : 0.4);
-    sc.scale.setScalar(src.k); sc.updateMatrixWorld(true);
+    sc.scale.setScalar(src.k * (def.scale || 1)); sc.updateMatrixWorld(true);
     g.mx = mx; g.still = o.still; g.sc = sc; return g;
   }
   function dropGuest() { if (guest) { scene.remove(guest.st, guest.si); guest = null; } drops.visible = false; }

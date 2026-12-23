@@ -23,7 +23,7 @@ for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts:
   let G = CAMP.fresh(), total = 0; const line = [];
   while (G.night < CAMP.NIGHTS.length) {
     const N = CAMP.NIGHTS[G.night], js = N.jobs(G.flags);
-    js.forEach((j, n) => { const h = j.looks.some((l) => HARD.includes(l)), at = `${N.id} cuốc ${n + 1}`; if (j.ghost !== h) fail(at + ': dấu hiệu chắc chắn không khớp'); if (!j.ans || ['name', 'dest', 'late'].some((q) => !j.ans[q])) fail(at + ': thiếu câu trả lời'); if (!j.ghost && j.rule.length) fail(at + ': người mà có luật ma'); if (j.looks.some((l) => !T.LOOKS[l])) fail(at + ': dấu hiệu lạ'); });
+    js.forEach((j, n) => { const h = j.looks.some((l) => HARD.includes(l)), at = `${N.id} cuốc ${n + 1}`; if (j.ghost !== h) fail(at + ': dấu hiệu chắc chắn không khớp'); if (!j.ans || ['name', 'dest', 'late'].some((q) => !j.ans[q])) fail(at + ': thiếu câu trả lời'); if (!j.ghost && j.rule.length) fail(at + ': người mà có luật ma'); if (!j.fare && j.g !== T.FINAL) fail(at + ': không có giá, lộ khách là ma'); if (j.looks.some((l) => !T.LOOKS[l])) fail(at + ': dấu hiệu lạ'); });
     const { S, w } = night(G, o); if (S.ending !== 'done') { fail(`${N.id}: kết ${S.ending}`); break; }
     const f = CAMP.finish(G, S), read = w + [...N.intro, ...f.outro, ...f.clues].reduce((a, s) => a + words(s), 0), min = S.t / 60 + read / 200 + js.length * 15 / 60;
     total += min; line.push(min.toFixed(1)); CAMP.save(store, G); G = CAMP.load(store);

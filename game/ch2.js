@@ -106,5 +106,6 @@
     outro: () => ['Bền khai hết lúc sáu giờ sáng. Hồ sơ của anh Thìn, anh Đức và Khoa được mở lại cùng một ngày.', 'Vậy mà tối đó app vẫn báo cuốc. Ngày đặt xe ghi ba năm trước.', 'Hết chương 2.'],
     clues: () => ['Bền đã bị bắt và khai nhận.', 'Anh Thìn vẫn chưa về được. Trước khúc cua, có ai đó gọi tên và anh quay đầu lại.', 'App bắt đầu gửi những cuốc đặt từ ba năm trước.'],
   });
+  Object.assign(root.NV, { BEN, MAI, TIEM, DOI, khoaMa, o, hoi, doi });
   if (node) module.exports = N;
 })(typeof window !== 'undefined' ? window : globalThis);

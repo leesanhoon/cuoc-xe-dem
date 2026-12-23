@@ -118,6 +118,10 @@
     if (R.k === 'call') {
       if (i.mirror && R.t > C.CALL_GRACE) { S.rule = null; ev(S, 'scare', { k: 'call' }); loseVia(S, 'call'); }
       else if (R.t > C.CALL_T) { S.rule = null; ev(S, 'ruleok', { k: 'call' }); }
+    } else if (R.k === 'loop') { // đường lặp: dừng hẳn, giữ yên vài giây
+      R.bad = S.v < C.STOP_V ? R.bad + C.DT : 0;
+      if (R.bad > C.LOOP_HOLD) { S.rule = null; ev(S, 'ruleok', { k: 'loop' }); }
+      else if (R.t > C.LOOP_T) { S.rule = null; ev(S, 'scare', { k: 'loop' }); loseVia(S, 'loop'); }
     } else if (R.k === 'tail') {
       R.st += C.DT;
       if (R.t > C.TAIL_T) { S.rule = null; ev(S, 'ruleok', { k: 'tail' }); return; }

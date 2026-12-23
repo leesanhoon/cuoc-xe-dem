@@ -13,7 +13,7 @@ function night(G, o) {
     else {
       const d = S.target - S.s; i.gas = true; if (S.phase === 'pickup' && d < S.v * S.v / 22 + 3) { i.gas = false; i.brake = true; }
       let best = null; for (const x of [1.5, 2.9, 0.4, -0.6, -1.7, -2.9]) { let c = Math.abs(x - S.x) * 0.3 + Math.abs(x - 1.5) * 0.1; for (const q of S.obs) { if (q.s < S.s - 1 || q.s - S.s > (q.kind === 'car' ? 45 : 26)) continue; const tt = Math.max(0, q.s - S.s) / Math.max(4, S.v - q.v), qx = q.kind === 'dog' ? q.x + q.dir * 2.1 * tt : q.x; if (Math.abs(qx - x) < q.w + 0.35) c += 20 / (1 + tt); } if (!best || c < best.c) best = { x, c }; }
-      i.left = best.x < S.x - 0.1; i.right = best.x > S.x + 0.1; if (S.rule && S.rule.k === 'tail' && !o.noblock) { const tx = C.TAIL_X[S.rule.side]; i.left = S.x > tx + 0.2; i.right = S.x < tx - 0.2; } if (S.choice && S.choice.t > 1) { let a = Math.min(o.pick, S.choice.opts.length - 1); if (!o.sin && S.choice.opts[a].bad) a = S.choice.opts.findIndex((q) => !q.bad); i.ask = a; }
+      i.left = best.x < S.x - 0.1; i.right = best.x > S.x + 0.1; if (S.rule && S.rule.k === 'tail' && !o.noblock) { const tx = C.TAIL_X[S.rule.side]; i.left = S.x > tx + 0.2; i.right = S.x < tx - 0.2; } if (S.rule && S.rule.k === 'loop' && !o.noblock) { i.gas = false; i.brake = true; } if (S.choice && S.choice.t > 1) { let a = Math.min(o.pick, S.choice.opts.length - 1); if (!o.sin && S.choice.opts[a].bad) a = S.choice.opts.findIndex((q) => !q.bad); i.ask = a; }
     }
     SIM.step(S, i); for (const e of S.events) w += words(e.type === 'choice' ? e.text + ' ' + e.opts.join(' ') : e.type === 'answer' ? e.a : 0); // thoại trên đường chạy song song với lái, chỉ tính phần phải dừng đọc
   }
@@ -31,6 +31,6 @@ for (const o of [{ ghosts: true, pick: 0 }, { ghosts: true, pick: 1 }, { ghosts:
   console.log(`${o.ghosts ? 'chở hết' : 'bỏ ma  '} chọn ${o.pick + 1}: ${line.join(' + ')} = ${total.toFixed(1)} phút, ${G.money} nghìn, ${G.clues.length} manh mối`);
 }
 // luật phải có tác dụng: nói tên thì mất vía, không chắn xe bám đuôi thì mất vía; làm đúng thì còn đủ
-for (const [n, o, want] of [[2, { ghosts: true, pick: 0 }, 3], [2, { ghosts: true, pick: 0, sin: true }, 2], [4, { ghosts: true, pick: 0 }, 3], [4, { ghosts: true, pick: 0, noblock: true }, 2]]) { const G = CAMP.fresh(); G.night = n; const v = night(G, o).S.via; if (v !== want) fail(`đêm ${n + 1} ${JSON.stringify(o)}: vía ${v}, cần ${want}`); }
+for (const [n, o, want] of [[2, { ghosts: true, pick: 0 }, 3], [2, { ghosts: true, pick: 0, sin: true }, 2], [4, { ghosts: true, pick: 0 }, 3], [4, { ghosts: true, pick: 0, noblock: true }, 2], [12, { ghosts: true, pick: 0 }, 3], [12, { ghosts: true, pick: 0, noblock: true }, 2], [13, { ghosts: true, pick: 0 }, 3], [13, { ghosts: true, pick: 0, sin: true }, 0]]) { const G = CAMP.fresh(); G.night = n; const v = night(G, o).S.via; if (v !== want) fail(`đêm ${n + 1} ${JSON.stringify(o)}: vía ${v}, cần ${want}`); }
 { const G = CAMP.fresh(); G.money = 200; CAMP.start(G); G.money = 5; G.flags.x = 1; CAMP.retry(G); if (G.money !== 200 || G.flags.x) fail('chạy lại đêm không trả đúng trạng thái'); if (!CAMP.buy(G, 'via') || G.money !== 20 || CAMP.buy(G, 'via')) fail('mua đồ sai'); }
 console.log(bad ? 'HỎNG ' + bad : 'ĐẠT'); process.exit(bad ? 1 : 0);

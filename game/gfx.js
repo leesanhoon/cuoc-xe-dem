@@ -264,8 +264,25 @@
     await Promise.all(names.map(async (n) => { let q; for (let k = 0; !q; k++) try { q = await L.loadAsync('models/' + n + '.glb' + (k ? '?r=' + k : '')); } catch (e) { if (k >= 3) throw new Error('MODEL ' + n + ': ' + e.message); await new Promise((r) => setTimeout(r, 600 * (k + 1))); } models[n] = q; if (!n.startsWith('car') && n !== 'scooter') { q.scene.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(q.scene), h = bx.max.y - bx.min.y; q.k = q.scene.scale.x * (n === 'dress' || n === 'jacket' || n === 'casual' ? 1.6 : 1.7) / h; } onProgress && onProgress(++done / names.length); }));
     T.town = [0, 1, 2, 3].map((v) => template('town', v)); T.field = [0, 1, 2].map((v) => template('field', v)); T.bamboo = [0, 1].map((v) => template('bamboo', v)); T.dog = buildDog(); T.hole = buildHole();
     cock = buildCockpit(); scene.add(cock); gate = buildGate(); gate.visible = false; door = buildDoor(); door.visible = false; scene.add(gate, door);
-    addEventListener('resize', G.resize); G.resize();
+    addEventListener('resize', G.resize); G.resize(); onProgress && onProgress(2);
+    try { await warm(); } catch (e) { console.warn('dựng sẵn cảnh', e.message); }
+    G.pace = PACE({ get: () => R.getPixelRatio(), set: (k) => { R.setPixelRatio(k); G.resize(); }, min: 0.6 });
   };
+  // Dựng sẵn mọi thứ sẽ hiện ra sau (khách, xe, cổng có đèn riêng, gương, mưa...) ngay lúc tải, để lần đầu gặp không bị khựng
+  async function warm() {
+    const S = window.SIM.newState(1), P = { model: '', shirt: '#888888', bottom: '#444444' }, tmp = new THREE.Group(), cull = [], vis = [gate, door, drops], ready = (c) => Promise.race([R.extensions.has('KHR_parallel_shader_compile') ? R.compileAsync(scene, c) : R.compile(scene, c), new Promise((r) => setTimeout(r, 6000))]);
+    updateWorld(0); setEnv('rain'); S.rule = { k: 'tail', side: 0, bad: 0 }; updateStalker(S, 0);
+    for (const n of ['jacket', 'casual', 'dress', 'long', 'tee', 'suit']) tmp.add(makePerson(Object.assign({}, P, { model: n }), { clip: 'Idle', wet: n === 'suit' }));
+    for (const n of ['car-sedan', 'car-taxi', 'car-van', 'car-truck', 'car-suv']) tmp.add(buildCar(n));
+    tmp.add(T.dog.clone(), T.hole.clone(), ...[].concat(T.town, T.field, T.bamboo).map((g) => g.clone()));
+    const pd = new THREE.Mesh(PLANE, new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5 })); tmp.add(pd); scene.add(tmp);
+    scene.traverse((m) => { if (m.frustumCulled) { m.frustumCulled = false; cull.push(m); } }); vis.forEach((m) => { m.visible = true; }); sky.visible = true;
+    try {
+      for (const on of [true, false]) { gate.visible = on; for (const t of [rt, null]) { R.setRenderTarget(t); const w = ready(t ? rear : cam); R.setRenderTarget(null); await w; } }
+      R.setViewport(0, 0, 8, 8);
+      for (const on of [true, false]) { gate.visible = on; R.setRenderTarget(rt); R.render(scene, rear); R.setRenderTarget(null); R.render(scene, cam); }
+    } finally { R.setRenderTarget(null); cull.forEach((m) => { m.frustumCulled = true; }); vis.forEach((m) => { m.visible = false; }); stalker.visible = false; scene.remove(tmp); envNow = ''; G.resize(); }
+  }
   // thời tiết + xe không đèn bám sau
   let rain, stalker, stX = 0, envNow = '';
   function setEnv(e) {

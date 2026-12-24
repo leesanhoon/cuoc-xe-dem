@@ -145,7 +145,7 @@
     if (S.phase === 'end' && endT > 0) { S.v = Math.max(0, S.v - dt * 5); S.s += S.v * dt; endT -= dt; $('fade').style.opacity = endT < 0.8 ? 0.85 : 0; if (endT <= 0) { $('fade').style.opacity = 0; showEnd(); } }
     AUDIO.update(S, !started);
   }
-  function frame(now) { const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; if (!manual) { if (!paused) { tick(dt); GFX.render(S, dt); } } requestAnimationFrame(frame); }
+  function frame(now) { const real = (now - last) / 1000 || 0, dt = Math.min(0.1, real); last = now; if (!manual) { if (!paused) { tick(dt); GFX.render(S, dt); GFX.pace.tick(document.hidden ? 1 : real); } } requestAnimationFrame(frame); }
   const g = window.game = { state: () => S, start: begin, camp: () => G, keys, set: (k) => { keys = k; }, press: (k, v) => { press[k] = v == null ? true : v; }, tick, render: (dt) => GFX.render(S, dt), ready: null };
   if (Q.has('noscene')) { // chỉ để quét giao diện
     GFX.render = GFX.reset = GFX.phone = GFX.look = () => {}; ready = true; $('bPlay').disabled = false; $('bPlay').textContent = 'Bắt đầu ca đêm'; const s = Q.get('screen'); S = SIM.newState(5); manual = true; started = !!s;
@@ -153,7 +153,7 @@
     return;
   }
   let failed = false;
-  g.ready = document.fonts.load('800 23px "Be Vietnam Pro"', 'Ạ').catch((e) => console.warn('font', e.message)).then(() => GFX.init($('c'), (p) => { if (!failed) $('bPlay').textContent = `Đang tải ${Math.round(p * 100)}%`; })).then(() => { ready = true; $('bPlay').disabled = false; titleBtns(); requestAnimationFrame((t) => { last = t; frame(t); }); return true; }).catch((e) => { console.error(e); failed = true; const m = String(e && e.message || e);
+  g.ready = document.fonts.load('800 23px "Be Vietnam Pro"', 'Ạ').catch((e) => console.warn('font', e.message)).then(() => GFX.init($('c'), (p) => { if (!failed) $('bPlay').textContent = p > 1 ? 'Đang dựng cảnh' : `Đang tải ${Math.round(p * 100)}%`; })).then(() => { ready = true; $('bPlay').disabled = false; titleBtns(); requestAnimationFrame((t) => { last = t; frame(t); }); return true; }).catch((e) => { console.error(e); failed = true; const m = String(e && e.message || e);
     $('loadErr').textContent = /WebGL/i.test(m) ? 'Trình duyệt chưa mở được đồ họa 3D (WebGL). Hãy thoát hẳn trình duyệt rồi mở lại, bật "Tăng tốc phần cứng" (hardware acceleration) trong phần cài đặt, hoặc thử trình duyệt khác.' : /^MODEL/.test(m) ? 'Mạng bị rớt khi tải mô hình. Hãy kiểm tra mạng rồi tải lại trang.' : 'Game gặp lỗi khi khởi động. Hãy chụp màn hình này gửi lại nhé.';
     $('loadErr').append(document.createElement('br'), 'Mã lỗi: ' + m.slice(0, 160)); show('loadErr', true); show('bOne', false); show('bHow', false);
     $('bPlay').textContent = 'Tải lại trang'; $('bPlay').disabled = false; $('bPlay').onclick = () => location.reload(); });

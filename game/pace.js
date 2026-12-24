@@ -3,12 +3,12 @@
 (function (root) {
   root.PACE = function (o) {
     const max = o.max || o.get(), min = Math.min(max, o.min || 0.6), low = o.low || 50, high = o.high || 57;
-    let t = 0, n = 0, bad = 0, good = 0, skip = 2, hold = 0, wait = 8, trial = null;
+    let t = 0, n = 0, bad = 0, good = 0, skip = 2, hold = 0, wait = 8, trial = null, jam = 0;
     const P = { fps: 0, log: [] };
     const go = (k, why) => { k = Math.max(min, Math.min(max, k)); P.log.push([why, +k.toFixed(2)]); if (P.log.length > 40) P.log.shift(); o.set(k); skip = 0.5; bad = good = 0; };
     P.reset = () => { t = n = bad = good = 0; skip = Math.max(skip, 0.5); trial = null; };
     P.tick = function (dt) {
-      if (!(dt > 0)) return; if (dt > 0.5) return P.reset(); // vừa chuyển tab hoặc đang tải
+      if (!(dt > 0)) return; if (dt > 0.5) { P.reset(); if (++jam >= 4 && o.get() > min + 0.01) { jam = 0; go(min, 'quá chậm'); } return; } jam = 0; // một khung dài là vừa chuyển tab; nhiều khung liền là máy quá yếu
       if (skip > 0) { skip -= dt; return; }
       t += dt; n++; if (t < 1) return; const f = P.fps = n / t, k = o.get(); hold = Math.max(0, hold - t); t = n = 0;
       if (trial) { const q = trial; trial = null;

@@ -28,8 +28,8 @@
     const j = window.SIM.job(S), k = S.v / window.CFG.VMAX, ghost = S.phase === 'ride' && j.ghost, end = S.phase === 'end';
     set('loop_engine', menu || end ? 0 : Math.min(0.42, k * 0.6), 0.7 + k * 0.55); set('loop_idle', menu || end ? 0 : 0.16 * (1 - k), 1.15);
     const rain = !menu && S.env === 'rain'; set('amb_rain_roof', rain ? 0.4 : 0);
-    set('amb_night_crickets', rain ? 0 : ghost ? 0.05 : 0.3); set('amb_night_frogs', ghost ? 0 : 0.16); set('amb_house_wind', 0.12 + k * 0.25);
-    set('mus_dread_1', menu ? 0.4 : S.phase === 'inspect' && S.ji > 0 ? 0.28 : 0); set('mus_dread_2', ghost ? 0.5 : 0); set('loop_heartbeat', S.rule ? 0.9 : 0);
+    set('amb_night_crickets', rain ? 0 : ghost ? 0.05 : S.lz && S.lz.endless ? Math.max(0.04, 0.3 - S.lz.streak * 0.035) : 0.3); set('amb_night_frogs', ghost ? 0 : 0.16); set('amb_house_wind', 0.12 + k * 0.25);
+    set('mus_dread_1', menu ? 0.4 : S.phase === 'inspect' && S.ji > 0 ? 0.28 : 0); const lz = !menu && S.lz && (S.lz.endless || S.rule && S.rule.k === 'loop') ? S.lz : null; set('mus_dread_2', ghost ? 0.5 : lz ? Math.min(0.45, 0.12 + (lz.streak || 3) * 0.04) : 0); set('loop_heartbeat', S.rule ? 0.9 : 0);
     for (const e of S.events) switch (e.type) {
       case 'phase': if (e.p === 'offer') play('sfx_app', { vol: 0.5, delay: 0.3 }); if (e.p === 'money') play('sfx_step_dirt_1', { vol: 0.5, delay: 0.4 }); break;
       case 'take': play('sfx_step_dirt_2', { vol: 0.5 }); play('sfx_start', { vol: 0.35, delay: 0.3 }); break;
@@ -41,6 +41,8 @@
       case 'tailswap': play('sfx_start', { vol: 0.6, rate: 0.7, pan: e.side ? 0.7 : -0.7 }); break;
       case 'ruleok': play(e.k === 'keep' ? 'sfx_bell' : 'sfx_breath', { vol: 0.7 }); if (e.k === 'call') play('sfx_giggle', { vol: 0.25, rate: 0.75, delay: 0.8 }); break;
       case 'scare': play('sfx_gong', { vol: 1, rate: 0.7 }); play('sfx_breath', { vol: 1, rate: 0.7 }); play('sfx_whisper_1', { vol: 0.9, rate: 0.8 }); break;
+      case 'loopstop': play(e.ok ? 'sfx_breath' : 'sfx_sigh', { vol: 0.7, delay: 0.2 }); if (e.ok) play('sfx_bell', { vol: 0.35, delay: 0.9 }); break;
+      case 'looppass': if (!e.ok) { play('sfx_gong', { vol: 0.6, rate: 0.6 }); play('sfx_giggle', { vol: 0.3, rate: 0.7, delay: 0.5 }); } break;
       case 'paid': play('sfx_pickup', { vol: 0.6 }); break;
     }
   };

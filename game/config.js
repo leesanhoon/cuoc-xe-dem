@@ -14,6 +14,7 @@
     CHOICE_T: 12,
     GOI_T: 6,
     LOOP_T: 15, LOOP_HOLD: 3,
+    LOOP_VMAX: 11, LOOP_STOP: 1.6, LOOP_DARK: 1.8, LOOP_AHEAD: 40, // chế độ đường lặp: giữ yên bao lâu, màn tối bao lâu, bao nhiêu mét cuối đoạn không tính
     TAIL_T: 13, TAIL_SWAP: 4.2, TAIL_GRACE: 1.6, TAIL_LIMIT: 1.4, TAIL_X: [0, 2.6], TAIL_W: 1.1,
     OB_GAP: [34, 58],
   };

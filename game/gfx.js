@@ -153,16 +153,17 @@
   }
   function zoneOf(k) { const h = hash(Math.floor(k / 3), 91); return h < 0.45 ? 'town' : h < 0.75 ? 'field' : 'bamboo'; }
 
-  function updateWorld(s) {
+  let LG = null;
+  function updateWorld(s, S) {
     const k0 = Math.floor((s - 45) / CH), k1 = Math.floor((s + 190) / CH);
     for (const [k, g] of slots) if (k < k0 || k > k1) { scene.remove(g); slots.delete(k); }
     for (let k = k0; k <= k1; k++) if (!slots.has(k)) {
-      const z = zoneOf(k), t = T[z][Math.floor(hash(k, 17) * T[z].length)], g = t.clone(); g.userData.lamps = t.userData.lamps; g.position.z = -k * CH; scene.add(g); slots.set(k, g);
+      const z = zoneOf(k), t = (S && LG && LG.chunk(S, k)) || T[z][Math.floor(hash(k, 17) * T[z].length)], g = t.clone(); g.userData.lamps = t.userData.lamps; g.position.z = -k * CH; scene.add(g); slots.set(k, g);
       g.userData.halos = g.userData.lamps.map((l) => { const h = new THREE.Sprite(M.halo); h.scale.setScalar(3.4); h.position.set(l[0], l[1] + 0.2, l[2]); g.add(h); return h; });
     }
-    const ls = []; for (const g of slots.values()) for (const l of g.userData.lamps) ls.push([l[0], l[1], l[2] + g.position.z]);
+    const ls = []; for (const g of slots.values()) for (const l of g.userData.lamps) ls.push([l[0], l[1], l[2] + g.position.z]); if (S && S.lz && LG) ls.push(...LG.lamps());
     ls.sort((a, b) => Math.abs(a[2] + s + 14) - Math.abs(b[2] + s + 14));
-    lampLights.forEach((L, i) => { const l = ls[i]; if (l) { L.position.set(l[0], l[1], l[2]); const d = Math.abs(l[2] + s + 14); L.intensity = 46 * Math.max(0, 1 - d / 75) * (hash(Math.round(l[2]), 3) < 0.18 && Math.sin(clock * 31) * Math.sin(clock * 7.3) > 0.35 ? 0.15 : 1); } else L.intensity = 0; });
+    lampLights.forEach((L, i) => { const l = ls[i]; if (l) { L.position.set(l[0], l[1], l[2]); const d = Math.abs(l[2] + s + 14); L.color.set(l[3] || '#ffb45c'); L.intensity = 46 * (l[4] || 1) * Math.max(0, 1 - d / 75) * (!l[3] && hash(Math.round(l[2]), 3) < 0.18 && Math.sin(clock * 31) * Math.sin(clock * 7.3) > 0.35 ? 0.15 : 1); } else L.intensity = 0; });
   }
 
   // ---------- đầu xe tay ga
@@ -265,6 +266,7 @@
     T.town = [0, 1, 2, 3].map((v) => template('town', v)); T.field = [0, 1, 2].map((v) => template('field', v)); T.bamboo = [0, 1].map((v) => template('bamboo', v)); T.dog = buildDog(); T.hole = buildHole();
     cock = buildCockpit(); scene.add(cock); gate = buildGate(); gate.visible = false; door = buildDoor(); door.visible = false; scene.add(gate, door);
     addEventListener('resize', G.resize); G.resize(); onProgress && onProgress(2);
+    LG = window.LOOPGFX({ Builder, base, pole, wires, house, ctex, makePerson, M, scene, hash, V3, models, dog: () => T.dog }); G.loop = LG;
     try { await warm(); } catch (e) { console.warn('dựng sẵn cảnh', e.message); }
     G.pace = PACE({ get: () => R.getPixelRatio(), set: (k) => { R.setPixelRatio(k); G.resize(); }, min: 0.6 });
   };
@@ -274,14 +276,14 @@
     updateWorld(0); setEnv('rain'); S.rule = { k: 'tail', side: 0, bad: 0 }; updateStalker(S, 0);
     for (const n of ['jacket', 'casual', 'dress', 'long', 'tee', 'suit']) tmp.add(makePerson(Object.assign({}, P, { model: n }), { clip: 'Idle', wet: n === 'suit' }));
     for (const n of ['car-sedan', 'car-taxi', 'car-van', 'car-truck', 'car-suv']) tmp.add(buildCar(n));
-    tmp.add(T.dog.clone(), T.hole.clone(), ...[].concat(T.town, T.field, T.bamboo).map((g) => g.clone()));
+    tmp.add(T.dog.clone(), T.hole.clone(), ...[].concat(T.town, T.field, T.bamboo, LG.chunks).map((g) => g.clone()));
     const pd = new THREE.Mesh(PLANE, new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.5 })); tmp.add(pd); scene.add(tmp);
-    scene.traverse((m) => { if (m.frustumCulled) { m.frustumCulled = false; cull.push(m); } }); vis.forEach((m) => { m.visible = true; }); sky.visible = true;
+    LG.warm(); scene.traverse((m) => { if (m.frustumCulled) { m.frustumCulled = false; cull.push(m); } }); vis.forEach((m) => { m.visible = true; }); sky.visible = true;
     try {
       for (const on of [true, false]) { gate.visible = on; for (const t of [rt, null]) { R.setRenderTarget(t); const w = ready(t ? rear : cam); R.setRenderTarget(null); await w; } }
       R.setViewport(0, 0, 8, 8);
       for (const on of [true, false]) { gate.visible = on; R.setRenderTarget(rt); R.render(scene, rear); R.setRenderTarget(null); R.render(scene, cam); }
-    } finally { R.setRenderTarget(null); cull.forEach((m) => { m.frustumCulled = true; }); vis.forEach((m) => { m.visible = false; }); stalker.visible = false; scene.remove(tmp); envNow = ''; G.resize(); }
+    } finally { R.setRenderTarget(null); cull.forEach((m) => { m.frustumCulled = true; }); vis.forEach((m) => { m.visible = false; }); stalker.visible = false; LG.hide(); scene.remove(tmp); envNow = ''; G.resize(); }
   }
   // thời tiết + xe không đèn bám sau
   let rain, stalker, stX = 0, envNow = '';
@@ -303,22 +305,23 @@
   G.resize = function () { const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   G.look = (x, y) => { look.tx = x; look.ty = y; };
   G.hit = () => { shake = 1; };
+  G.setClock = (t) => { clock = t; }; // cho công cụ chụp ảnh: cùng một thời điểm thì cùng một khung hình
   G.scare = function (k) {
     const def = guest ? guest.job.g : null; if (!def) return; if (scareG) scene.remove(scareG);
     scareG = makePerson(Object.assign({}, def, { hair: '#050505' }), { clip: 'Idle', pale: true, evil: true, wet: true, shadow: false }); scene.add(scareG); scare = { k, t: 0 };
   };
   G.scaring = () => !!scare;
-  G.reset = function () { dropGuest(); gate.visible = door.visible = false; if (scareG) scene.remove(scareG); scare = null; mk = ik = 0; };
+  G.reset = function () { dropGuest(); gate.visible = door.visible = false; if (scareG) scene.remove(scareG); scare = null; mk = ik = 0; for (const g of slots.values()) scene.remove(g); slots.clear(); };
 
   // o: {S, dt, menu}
   G.render = function (S, dt) {
     clock += dt; const ph = S.phase, j = window.SIM.job(S), s = S.s, ex = (r) => 1 - Math.exp(-r * dt);
-    if ((S.env || 'clear') !== envNow) setEnv(S.env || 'clear'); updateWorld(s); updateObs(S); updateStalker(S, dt);
+    if ((S.env || 'clear') !== envNow) setEnv(S.env || 'clear'); if (LG) LG.update(S, dt); updateWorld(s, S); updateObs(S); updateStalker(S, dt);
     G.road.position.z = -s - 120; G.road.material.map.offset.y = ((s % 16) / 16);
     // khách
     const want = ph === 'pickup' || ph === 'inspect' || ph === 'ride' || ph === 'money' ? j : null;
     if (want && (!guest || guest.job !== want)) setGuest(want); if (!want && guest && !scare) dropGuest();
-    const hidden = S.rule && S.rule.k === 'keep' || (S.hideRider);
+    const hidden = S.rule && S.rule.k === 'keep' || (LG && LG.rider(S));
     if (guest) {
       const st = guest.st, si = guest.si, stand = ph === 'pickup' || ph === 'inspect'; st.visible = stand; si.visible = (ph === 'ride' || ph === 'money') && !hidden;
       st.position.set(2.75, st.float ? 0.17 + Math.sin(clock * 1.3) * 0.02 : 0, -S.target); st.rotation.y = -0.32; if (st.pd) st.pd.position.y = 0.02 - st.position.y; if (!st.still) st.mx.update(dt);
@@ -349,7 +352,7 @@
     const nearPick = (ph === 'pickup' || ph === 'inspect') ? 1 : 0; inspLight.intensity = nearPick * 130; inspLight.position.set(0.6, 5.6, -S.target - 3.4); inspLight.target.position.set(2.9, 0, -S.target + 0.7); inspLight.castShadow = true;
     dash.position.set(S.x, 1.3, -s - 0.35); dash.intensity = scare ? 2.4 : 0.35 + mk * 0.5; tail.position.set(S.x, 0.9, -s + 1.9);
     mist.forEach((m, i) => { const u = m.userData; while (u.z < s - 5) u.z += 168; while (u.z > s + 175) u.z -= 168; m.position.set(u.x + Math.sin(clock * 0.1 + i) * 3, u.y, -u.z); });
-    gate.visible = S.gateS != null && ph === 'ride'; if (gate.visible) gate.position.z = -S.gateS; door.visible = ph === 'ride' || ph === 'money'; if (door.visible) door.position.z = -S.target - 4;
+    gate.visible = S.gateS != null && ph === 'ride'; if (gate.visible) gate.position.z = -S.gateS; door.visible = !(S.lz && S.lz.endless) && ph === 'ride' || ph === 'money'; if (door.visible) door.position.z = -S.target - 4;
     const lit = Math.max(mk, scare ? 1 : 0), c = lit > 0.03 ? 1.35 : 3; cock.mir.forEach((m) => m.material.color.setScalar(c));
     if (lit <= 0.03) { if (!G.mirOff) { G.mirOff = true; R.setRenderTarget(rt); rear.layers.set(31); R.render(scene, rear); rear.layers.set(0); R.setRenderTarget(null); } } else { G.mirOff = false; rear.position.set(S.x - 0.12, 1.5, -s - 0.45); rear.rotation.set(0, Math.PI, 0); rear.rotateY(-0.09); rear.rotateX(-0.12); R.shadowMap.autoUpdate = false; R.setRenderTarget(rt); R.render(scene, rear); R.setRenderTarget(null); R.shadowMap.autoUpdate = true; }
     R.render(scene, cam);

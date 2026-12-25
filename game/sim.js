@@ -2,7 +2,7 @@
 // input: gas brake left right mirror (giữ) · accept ask(0-2) take leave yes no (bấm)
 (function (root) {
   const node = typeof module !== 'undefined';
-  const C = node ? require('./config.js') : root.CFG, T = node ? require('./story.js') : root.STORY;
+  const C = node ? require('./config.js') : root.CFG, T = node ? require('./story.js') : root.STORY, LOOP = node ? require('./loop.js') : root.LOOP;
   function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const span = (r, a) => a[0] + r() * (a[1] - a[0]);
   function shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -32,6 +32,7 @@
       s: 0, x: 1.5, v: 0, legStart: 0, target: 0, gateS: null, obs: [], obNext: 0, hitT: 0, mirror: false,
       via: C.VIA, star: C.STAR0, money: 0, asked: [], heard: [], rule: null, plan: [], talkI: 0, log: [], events: [], ending: null };
     for (const k of ['via', 'star', 'money']) if (opt[k] != null) S[k] = opt[k];
+    if (opt.loop) { const g = T.GUESTS.find((q) => q.id === 'yta'); S.jobs = [{ g, ghost: false, looks: [], ans: g.human, rule: [], fare: 0 }]; S.lz = LOOP.make(S.r, opt.seen); S.phase = 'ride'; S.s = 2; S.target = 1e9; S.obNext = Infinity; }
     return S;
   }
   const job = (S) => S.jobs[S.ji];
@@ -44,10 +45,38 @@
   function nextJob(S, how) {
     if (S.ending) return; S.choice = null; S.done.push({ id: job(S).g.id, ghost: job(S).ghost, how: how || 'rode' }); ev(S, 'jobdone', { ji: S.ji, how: how || 'rode' });
     if (S.ji + 1 >= S.jobs.length) { finish(S, 'done'); return; }
-    S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; S.goi = 0; setPhase(S, 'offer'); }
+    S.ji++; S.asked = []; S.heard = []; S.rule = null; S.plan = []; S.talkI = 0; S.gateS = null; S.goi = 0; S.lz = null; setPhase(S, 'offer'); }
+
+  // ---------- chế độ đường lặp
+  function loopStep(S, i) {
+    const z = S.lz, dt = C.DT;
+    if (z.dark > 0) { // màn hình tối: đưa xe về đầu đoạn kế
+      const b = z.dark; z.dark -= dt; S.v = 0;
+      if (b > C.LOOP_DARK / 2 && z.dark <= C.LOOP_DARK / 2) { for (const k in z.tiles) if (+k > z.n) delete z.tiles[k]; z.n++; S.s = z.base + z.n * LOOP.L + 2; S.x = 1.5; LOOP.tile(S, z.n); ev(S, 'loopkm', { km: LOOP.tile(S, z.n).km }); }
+      return;
+    }
+    drive(S, i); S.v = Math.min(S.v, C.LOOP_VMAX); const n = LOOP.at(S);
+    if (n > z.n) pass(S);
+    const pos = S.s - z.base - z.n * LOOP.L;
+    const out = z.streak >= LOOP.GOAL ? 0 : LOOP.tile(S, z.n + 1).step >= LOOP.GOAL ? 1 : -1; S.gateS = out < 0 ? null : z.base + (z.n + out) * LOOP.L + 70; // cổng chùa ở cây số 13
+    if (!out) { if (pos > 80) finish(S, 'loop'); return; }
+    if (S.v > 3) z.armed = true; z.hold = z.armed && S.v < C.STOP_V ? z.hold + dt : 0;
+    if (z.hold < C.LOOP_STOP) return;
+    // sát biển cây số kế thì không tính, bất kể có gì lạ hay không: không lộ đáp án, không lợi dụng được đoạn sau
+    if (pos > LOOP.L - C.LOOP_AHEAD) { z.hold = 0; z.armed = false; ev(S, 'loopnear'); return; }
+    const an = LOOP.tile(S, z.n).an; z.hold = 0; z.armed = false; z.dark = C.LOOP_DARK;
+    if (an) { z.streak++; z.got.push(an); if (!z.seen.includes(an)) z.seen.push(an); } else { z.streak = 0; z.resets++; }
+    ev(S, 'loopstop', { ok: !!an, an });
+  }
+  function pass(S) {
+    const z = S.lz, t = LOOP.tile(S, z.n), next = LOOP.tile(S, z.n + 1);
+    if (t.an) { z.streak = 0; z.resets++; } else z.streak++;
+    z.n++; delete z.tiles[z.n - 3]; ev(S, 'looppass', { ok: !t.an, an: t.an, km: next.km });
+  }
 
   function spawn(S) {
     while (S.obNext < Math.min(S.s + 170, S.target - 30)) {
+      if (S.lz && S.obNext > S.lz.base - 90 && S.obNext < S.lz.base + LOOP.L * 3) { S.obNext = S.lz.base + LOOP.L * 3 + 20; continue; } // đường lặp: để trống cho người chơi nhìn
       const k = S.r(), kind = k < 0.45 ? 'hole' : k < 0.65 ? 'dog' : 'car', y = S.obNext;
       // xe ngược chiều luôn bên trái; ổ gà, chó ở bất kỳ làn nào; luôn chừa một lối đi
       if (kind === 'car') S.obs.push({ kind, s: y + 60, x: -1.7, v: -9, w: 1.5, l: 2.6 });
@@ -86,7 +115,10 @@
       if (j.rule.includes('call')) S.plan.push({ k: 'call', at: S.s + len * 0.2 });
       if (j.rule.includes('keep')) S.plan.push({ k: 'keep', at: S.s + len * 0.42 });
     }
-    if (j.event) S.plan.push({ k: j.event, at: S.s + len * 0.5 }); // sự kiện trên đường, khách người cũng gặp: 'tail'
+    if (j.event === 'loop') { // đoạn lặp thật: miếu hiện ra ba lần, luật bắt đầu khi tới gần cái miếu thứ ba
+      const base = Math.ceil((S.s + len * 0.42) / 60) * 60, n = j.talk ? j.talk.length : 1; S.lz = LOOP.story(S.r, base);
+      S.plan.push({ k: 'loop', at: Math.max(base + 405, S.s + len * (0.05 + 0.87 * (n - 1) / n) + 32) });
+    } else if (j.event) S.plan.push({ k: j.event, at: S.s + len * 0.5 }); // sự kiện trên đường, khách người cũng gặp: 'tail'
     if (j.talk) j.talk.forEach((line, n) => S.plan.push({ k: 'line', line, at: S.s + len * (0.05 + 0.87 * n / j.talk.length) }));
     else S.plan.push({ k: 'talk', at: S.s + len * 0.1 }, { k: 'talk', at: S.s + len * 0.82 });
     S.plan.sort((a, b) => a.at - b.at);
@@ -146,6 +178,7 @@
   function step(S, i) {
     S.events = []; S.t += C.DT; S.pt += C.DT; S.mirror = !!i.mirror;
     const j = job(S);
+    if (S.lz && S.lz.endless) { if (S.phase === 'ride') loopStep(S, i); return; }
     if (S.phase === 'offer') { S.v = Math.max(0, S.v - 6 * C.DT); S.s += S.v * C.DT; if (i.accept && S.pt > 0.4) { leg(S, span(S.r, C.PICK_LEN)); setPhase(S, 'pickup'); } }
     else if (S.phase === 'pickup') {
       drive(S, i); if (S.ending) return;

@@ -54,7 +54,7 @@
     <h1>Cuốc Xe Đêm</h1>
     <p class="lede">Bạn chạy xe ôm ca khuya, trên chiếc xe của một người đã mất tích. Có vài vị khách không phải người. Soi cho kỹ rồi hãy cho lên xe.</p>
     <p id="loadErr" role="alert" hidden></p>
-    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bNights" hidden>Chọn đêm</button><button id="bNew" hidden>Chơi lại từ đầu</button><button id="bOne">Chạy một đêm lẻ</button><button id="bHow">Hướng dẫn</button></div>
+    <div class="btns"><button id="bPlay" class="primary" disabled>Đang tải...</button><button id="bNights" hidden>Chọn đêm</button><button id="bNew" hidden>Chơi lại từ đầu</button><button id="bOne">Chạy một đêm lẻ</button><button id="bLoop">Đường lặp</button><button id="bHow">Hướng dẫn</button></div>
     <p class="note">Chơi trên máy tính, nên đeo tai nghe và tắt đèn. Game tự lưu sau mỗi đêm. Có vài cảnh giật mình.</p>
   <p class="note credit">Xe máy: "low poly scooter" của Thomas Saint Pierre (s1pierro), <a href="https://poly.pizza/m/awXCP7LUcz6" target="_blank" rel="noopener">CC BY 3.0</a>, đã đổi màu. Mô hình và âm thanh khác: CC0.</p>
   </div>
@@ -65,6 +65,7 @@
     <h2>Nội quy tài xế đêm</h2>
     <ol id="rules"></ol>
     <p class="note" id="howNote">Có ba vía. Phạm nội quy khi chở nhầm khách thì mất một vía. Dưới 3 sao là bị khoá app.</p>
+    <p class="note" id="howLoop">Chế độ Đường lặp: có gì lạ thì giữ <kbd>S</kbd> dừng hẳn, không có gì lạ thì chạy tiếp. Từ cây số 5 ra tới cây số 13 là thoát.</p>
     <dl class="keys">
       <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Ga, phanh</dd></div>
       <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Lách trái, phải</dd></div>
@@ -124,6 +125,7 @@
 <script src="vendor/three.js?v=__V__"></script>
 <script src="config.js?v=__V__"></script>
 <script src="story.js?v=__V__"></script>
+<script src="loop.js?v=__V__"></script>
 <script src="sim.js?v=__V__"></script>
 <script src="campaign.js?v=__V__"></script>
 <script src="ch1.js?v=__V__"></script>
@@ -133,6 +135,7 @@
 <script src="ch5.js?v=__V__"></script>
 <script src="audio.js?v=__V__"></script>
 <script src="pace.js?v=__V__"></script>
+<script src="gfx-loop.js?v=__V__"></script>
 <script src="gfx.js?v=__V__"></script>
 <script src="main.js?v=__V__"></script>
 </body>
